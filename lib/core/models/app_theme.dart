@@ -85,12 +85,12 @@ class AppThemes {
   static const neonPink = AppTheme(
     id: 'neon_pink',
     name: 'Neon Pink',
-    timeColor: Color(0xFFFF00FF),
-    secondsColor: Color(0xFFCC00CC),
-    weekActiveColor: Color(0xFFFF00FF),
-    weekInactiveColor: Color(0xFF440044),
-    effectPrimaryColor: Color(0xFFFF00FF),
-    effectSecondaryColor: Color(0xFF220022),
+    timeColor: Color(0xFFCC4488),
+    secondsColor: Color(0xFF994466),
+    weekActiveColor: Color(0xFFCC4488),
+    weekInactiveColor: Color(0xFF442233),
+    effectPrimaryColor: Color(0xFFCC4488),
+    effectSecondaryColor: Color(0xFF331122),
   );
 
   static const pureWhite = AppTheme(
