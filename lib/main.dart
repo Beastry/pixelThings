@@ -1,5 +1,3 @@
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +7,7 @@ import 'package:pixel_things/platform/desktop/window_handler.dart';
 import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
 import 'package:pixel_things/platform/desktop/launch_at_startup_handler.dart';
 import 'package:pixel_things/platform/mobile/keep_screen_on.dart';
+import 'package:pixel_things/platform/mobile/startup_mode_selector.dart';
 import 'package:pixel_things/platform/storage_service.dart';
 import 'package:pixel_things/core/models/app_settings.dart';
 
@@ -19,6 +18,9 @@ void main() async {
   await StorageService.initialize();
   final settings = await StorageService.loadSettings();
 
+  // Select random startup mode (load lag style) - re-rolls every app launch
+  final startupMode = StartupModeSelector.selectRandomMode();
+
   if (PlatformUtils.isMobile) {
     await _initMobile();
   }
@@ -27,7 +29,9 @@ void main() async {
     await _initDesktop(settings);
   }
 
-  runApp(const ProviderScope(child: PixelThingsApp()));
+  runApp(ProviderScope(
+    child: PixelThingsApp(initialPluginId: startupMode.pluginId),
+  ));
 }
 
 Future<void> _initMobile() async {
@@ -36,7 +40,10 @@ Future<void> _initMobile() async {
     DeviceOrientation.landscapeRight,
   ]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  await KeepScreenOn.enable();
+  
+  // Initialize AOD-like mode: keeps screen on while charging,
+  // restores normal auto-sleep when unplugged
+  await KeepScreenOn.initializeAodMode();
 }
 
 Future<void> _initDesktop(AppSettings settings) async {

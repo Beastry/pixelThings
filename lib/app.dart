@@ -3,7 +3,11 @@ import 'package:pixel_things/screens/main_screen.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
 
 class PixelThingsApp extends StatelessWidget {
-  const PixelThingsApp({super.key});
+  /// Plugin ID to activate on startup (from random startup mode selection).
+  /// If null, displays clock-only mode.
+  final String? initialPluginId;
+
+  const PixelThingsApp({super.key, this.initialPluginId});
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +22,7 @@ class PixelThingsApp extends StatelessWidget {
           surface: PixelColors.background,
         ),
       ),
-      home: const MainScreen(),
+      home: MainScreen(initialPluginId: initialPluginId),
     );
   }
 }
