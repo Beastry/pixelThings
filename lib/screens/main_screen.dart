@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/providers/app_state.dart';
+import 'package:pixel_things/providers/module_provider.dart';
+import 'package:pixel_things/core/models/display_module.dart';
 import 'package:pixel_things/widgets/pixel_canvas.dart';
 import 'package:pixel_things/screens/settings_screen.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
@@ -78,6 +80,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final appState = ref.watch(appStateProvider);
+    final moduleSettings = ref.watch(moduleProvider);
+    _syncModules(appState, moduleSettings);
 
     return Scaffold(
       backgroundColor: PixelColors.background,
@@ -97,6 +101,25 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
         },
       ),
     );
+  }
+
+  void _syncModules(AppState appState, ModuleSettings moduleSettings) {
+    final renders = <ModuleType, ModuleRenderData>{};
+    final cached = ref.read(moduleProvider.notifier).cachedData;
+    for (final module in moduleSettings.enabledModules) {
+      final data = cached[module.type];
+      if (data == null) continue;
+      renders[module.type] = ModuleRenderData(
+        text: data.displayText,
+        isError: data.isError,
+        isPlaceholder: data.isPlaceholder,
+      );
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      appState.syncEnabledModules(moduleSettings.enabledModules, renders);
+    });
   }
 
   void _updateMatrixSize(BoxConstraints constraints, AppState appState) {

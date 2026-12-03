@@ -14,6 +14,7 @@ import 'package:pixel_things/platform/desktop/window_handler.dart';
 import 'package:pixel_things/screens/pomodoro_screen.dart';
 import 'package:pixel_things/screens/countdown_screen.dart';
 import 'package:pixel_things/screens/alarm_screen.dart';
+import 'package:pixel_things/screens/modules_screen.dart';
 import 'package:pixel_things/screens/pixel_art_studio.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -62,6 +63,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const PixelSectionHeader(title: 'Theme'),
                     const SizedBox(height: 8),
                     _buildThemeSelector(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Display Modules'),
+                    const SizedBox(height: 8),
+                    _buildModulesButton(),
                     const SizedBox(height: 20),
                     const PixelSectionHeader(title: 'Tools'),
                     const SizedBox(height: 8),
@@ -257,6 +262,73 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+
+  Widget _buildModulesButton() {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => ModulesScreen(
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
+        );
+      },
+      child: PixelContainer(
+        borderColor: PixelPalette.amberMedium,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              color: PixelPalette.amberDim,
+              child: const Icon(
+                Icons.dashboard_customize,
+                color: PixelPalette.amberBright,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'DISPLAY MODULES',
+                    style: TextStyle(
+                      color: PixelPalette.amberBright,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Toggle, reorder, and configure display modules',
+                    style: TextStyle(
+                      color: PixelPalette.grayMedium,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 24,
+              height: 24,
+              color: PixelPalette.amberDark,
+              child: const Icon(
+                Icons.chevron_right,
+                color: PixelPalette.amberMedium,
+                size: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _buildThemeSelector() {
     final settings = ref.watch(settingsProvider);

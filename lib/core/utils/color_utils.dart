@@ -9,6 +9,10 @@ class PixelColors {
   static const Color weekInactive = Color(0xFF442D00);
   static const Color colonColor = Color(0xFFFFAA00);
   static const Color secondsColor = Color(0xFFCC8800);
+  // Module states stay distinct and stay inside the limited LCD palette.
+  static const Color infoColor = Color(0xFF0088AA);
+  static const Color errorColor = Color(0xFFCC3300);
+  static const Color placeholderColor = Color(0xFF666666);
 
   static const List<Color> fireColors = [
     Color(0xFF000000),
