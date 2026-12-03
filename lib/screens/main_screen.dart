@@ -1,11 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/providers/app_state.dart';
+import 'package:pixel_things/providers/settings_provider.dart';
 import 'package:pixel_things/widgets/pixel_canvas.dart';
+import 'package:pixel_things/widgets/pixel_cat_view.dart';
 import 'package:pixel_things/screens/settings_screen.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
+import 'package:pixel_things/core/sprites/cat_animation_state.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
+import 'package:pixel_things/platform/mobile/keep_screen_on.dart';
+import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
@@ -16,18 +23,45 @@ class MainScreen extends ConsumerStatefulWidget {
 
 class _MainScreenState extends ConsumerState<MainScreen> {
   bool _showSettings = false;
+  bool _mobileKeptOn = false;
+  bool _screensaverIdle = false;
+  StreamSubscription<ScreensaverState>? _screensaverSub;
 
   @override
   void initState() {
     super.initState();
-    _initPlatform();
+    _screensaverSub = ScreensaverHandler.instance.stateStream.listen((state) {
+      _screensaverIdle = state == ScreensaverState.active;
+      _pushKeptOn();
+    });
+    _initCat();
   }
 
-  Future<void> _initPlatform() async {
-    if (PlatformUtils.isMobile) {
-      // Keep screen on for mobile
-      // wakelock_plus will be used here
-    }
+  Future<void> _initCat() async {
+    await ref.read(settingsProvider.notifier).initialize();
+    if (!mounted) return;
+    final settings = ref.read(settingsProvider);
+    ref.read(appStateProvider).setCatSettings(
+          showDecoration: settings.showCatDecoration,
+          showLoading: settings.showCatLoading,
+          showIdle: settings.showCatIdle,
+        );
+    _mobileKeptOn = await KeepScreenOn.isEnabled();
+    if (!mounted) return;
+    _pushKeptOn();
+    ref.read(appStateProvider).startCatLoading();
+  }
+
+  void _pushKeptOn() {
+    ref
+        .read(appStateProvider)
+        .setScreenKeptOn(_mobileKeptOn || _screensaverIdle);
+  }
+
+  @override
+  void dispose() {
+    _screensaverSub?.cancel();
+    super.dispose();
   }
 
   @override
@@ -78,35 +112,48 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         onTap: () => appState.cycleNextEffect(),
         onDoubleTap: () => appState.deactivatePlugin(),
         onLongPress: () => setState(() => _showSettings = true),
-        child: Stack(
+        child: Column(
           children: [
-            PixelCanvas(
-              matrix: appState.matrix,
-              pixelGap: 2.0,
-            ),
-            if (appState.activePluginName != null)
-              Positioned(
-                right: 16,
-                bottom: 16,
-                child: Text(
-                  appState.activePluginName!,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
-                    fontSize: 12,
+            Expanded(
+              child: Stack(
+                children: [
+                  PixelCanvas(
+                    matrix: appState.matrix,
+                    pixelGap: 2.0,
                   ),
-                ),
+                  if (appState.activePluginName != null)
+                    Positioned(
+                      right: 16,
+                      bottom: 16,
+                      child: Text(
+                        appState.activePluginName!,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.5),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  if (PlatformUtils.isDesktop)
+                    Positioned(
+                      left: 16,
+                      bottom: 16,
+                      child: Text(
+                        'Space: Toggle Effect | Esc: Clock Only | S: Settings',
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.3),
+                          fontSize: 10,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            if (PlatformUtils.isDesktop)
-              Positioned(
-                left: 16,
-                bottom: 16,
-                child: Text(
-                  'Space: Toggle Effect | Esc: Clock Only | S: Settings',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.3),
-                    fontSize: 10,
-                  ),
-                ),
+            ),
+            if (appState.catStripVisible)
+              PixelCatStrip(
+                pose: appState.catState.currentPose,
+                walkOffset: appState.catState.positionX,
+                walking: appState.catState.mode == CatAnimationMode.loading,
+                idlePhase: appState.catState.idlePhase,
               ),
           ],
         ),

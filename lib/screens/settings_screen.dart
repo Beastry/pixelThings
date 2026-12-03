@@ -6,6 +6,8 @@ import 'package:pixel_things/providers/settings_provider.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
 import 'package:pixel_things/core/models/app_theme.dart';
 import 'package:pixel_things/widgets/color_picker.dart';
+import 'package:pixel_things/widgets/pixel_cat_view.dart';
+import 'package:pixel_things/core/sprites/pixel_cat.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
 import 'package:pixel_things/platform/settings_backup.dart';
 import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
@@ -40,12 +42,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Container(
       color: const Color(0xFF1A1A1A),
       child: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
+              const SizedBox(height: 24),
+              _buildSectionTitle('Pixel cat'),
+              const SizedBox(height: 12),
+              _buildCatSettings(),
               const SizedBox(height: 32),
               _buildSectionTitle('Effects'),
               const SizedBox(height: 12),
@@ -379,6 +385,71 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  Widget _buildCatSettings() {
+    final settings = ref.watch(settingsProvider);
+    final settingsNotifier = ref.read(settingsProvider.notifier);
+    final appState = ref.read(appStateProvider);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF2A2A2A),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Placeholder pixel cat',
+              style: TextStyle(color: Colors.white54, fontSize: 12),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _CatPosePreview(pose: CatPose.standing, label: 'Standing'),
+              _CatPosePreview(pose: CatPose.sitting, label: 'Sitting'),
+              _CatPosePreview(pose: CatPose.sleeping, label: 'Sleeping'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _SettingsSwitch(
+            title: 'Show below the time',
+            subtitle: 'Sitting pixel cat under the clock',
+            value: settings.showCatDecoration,
+            onChanged: (value) {
+              settingsNotifier.setShowCatDecoration(value);
+              appState.setCatSettings(showDecoration: value);
+            },
+          ),
+          const SizedBox(height: 16),
+          _SettingsSwitch(
+            title: 'Show Loading Animation',
+            subtitle: 'Walking cat on startup',
+            value: settings.showCatLoading,
+            onChanged: (value) {
+              settingsNotifier.setShowCatLoading(value);
+              appState.setCatSettings(showLoading: value);
+              if (value) appState.startCatLoading();
+            },
+          ),
+          const SizedBox(height: 16),
+          _SettingsSwitch(
+            title: 'Show Idle Cat',
+            subtitle: 'Sleeping cat when screen is kept on',
+            value: settings.showCatIdle,
+            onChanged: (value) {
+              settingsNotifier.setShowCatIdle(value);
+              appState.setCatSettings(showIdle: value);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBackupSection() {
     final settings = ref.watch(settingsProvider);
 
@@ -481,27 +552,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildEffectsList(WidgetRef ref, List plugins, String? activePluginId) {
     final appState = ref.read(appStateProvider);
 
-    return Expanded(
-      child: ListView(
-        children: [
-          _EffectItem(
-            name: 'Clock Only',
-            isSelected: activePluginId == null,
-            onTap: () {
-              appState.deactivatePlugin();
-              widget.onBack();
-            },
-          ),
-          ...plugins.map((plugin) => _EffectItem(
-            name: plugin.name,
-            isSelected: plugin.id == activePluginId,
-            onTap: () {
-              appState.activatePlugin(plugin.id);
-              widget.onBack();
-            },
-          )),
-        ],
-      ),
+    return Column(
+      children: [
+        _EffectItem(
+          name: 'Clock Only',
+          isSelected: activePluginId == null,
+          onTap: () {
+            appState.deactivatePlugin();
+            widget.onBack();
+          },
+        ),
+        ...plugins.map((plugin) => _EffectItem(
+          name: plugin.name,
+          isSelected: plugin.id == activePluginId,
+          onTap: () {
+            appState.activatePlugin(plugin.id);
+            widget.onBack();
+          },
+        )),
+      ],
     );
   }
 
@@ -549,6 +618,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         )).toList(),
       ),
+    );
+  }
+}
+
+class _CatPosePreview extends StatelessWidget {
+  final CatPose pose;
+  final String label;
+
+  const _CatPosePreview({required this.pose, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ColoredBox(
+          color: const Color(0xFF000000),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: PixelCatView(pose: pose, pixelSize: 3),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
+      ],
     );
   }
 }

@@ -45,6 +45,11 @@ class AppSettings {
   // 语言设置
   final String languageCode; // 'en', 'zh', 'system'
 
+  // Pixel cat settings
+  final bool showCatDecoration;
+  final bool showCatLoading;
+  final bool showCatIdle;
+
   const AppSettings({
     this.matrixRows = 16,
     this.pixelGap = 2.0,
@@ -65,6 +70,9 @@ class AppSettings {
     this.minimizeToTray = true,
     this.startMinimized = false,
     this.languageCode = 'system',
+    this.showCatDecoration = true,
+    this.showCatLoading = true,
+    this.showCatIdle = true,
   });
 
   AppSettings copyWith({
@@ -87,6 +95,9 @@ class AppSettings {
     bool? minimizeToTray,
     bool? startMinimized,
     String? languageCode,
+    bool? showCatDecoration,
+    bool? showCatLoading,
+    bool? showCatIdle,
   }) {
     return AppSettings(
       matrixRows: matrixRows ?? this.matrixRows,
@@ -108,6 +119,9 @@ class AppSettings {
       minimizeToTray: minimizeToTray ?? this.minimizeToTray,
       startMinimized: startMinimized ?? this.startMinimized,
       languageCode: languageCode ?? this.languageCode,
+      showCatDecoration: showCatDecoration ?? this.showCatDecoration,
+      showCatLoading: showCatLoading ?? this.showCatLoading,
+      showCatIdle: showCatIdle ?? this.showCatIdle,
     );
   }
 
@@ -132,6 +146,9 @@ class AppSettings {
       'minimizeToTray': minimizeToTray,
       'startMinimized': startMinimized,
       'languageCode': languageCode,
+      'showCatDecoration': showCatDecoration,
+      'showCatLoading': showCatLoading,
+      'showCatIdle': showCatIdle,
     };
   }
 
@@ -156,6 +173,9 @@ class AppSettings {
       minimizeToTray: json['minimizeToTray'] ?? true,
       startMinimized: json['startMinimized'] ?? false,
       languageCode: json['languageCode'] ?? 'system',
+      showCatDecoration: json['showCatDecoration'] ?? true,
+      showCatLoading: json['showCatLoading'] ?? true,
+      showCatIdle: json['showCatIdle'] ?? true,
     );
   }
 

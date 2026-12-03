@@ -122,6 +122,22 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     await _save();
   }
 
+  // Pixel cat settings
+  Future<void> setShowCatDecoration(bool show) async {
+    state = state.copyWith(showCatDecoration: show);
+    await _save();
+  }
+
+  Future<void> setShowCatLoading(bool show) async {
+    state = state.copyWith(showCatLoading: show);
+    await _save();
+  }
+
+  Future<void> setShowCatIdle(bool show) async {
+    state = state.copyWith(showCatIdle: show);
+    await _save();
+  }
+
   // 批量更新
   Future<void> updateSettings(AppSettings Function(AppSettings) updater) async {
     state = updater(state);
