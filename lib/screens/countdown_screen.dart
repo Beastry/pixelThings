@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/core/models/timer_models.dart';
+import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/providers/timer_provider.dart';
+import 'package:pixel_things/widgets/pixel_ui_components.dart';
 
 class CountdownScreen extends ConsumerStatefulWidget {
   final VoidCallback onBack;
@@ -35,15 +37,15 @@ class _CountdownScreenState extends ConsumerState<CountdownScreen> {
     final timers = ref.watch(countdownProvider);
 
     return Container(
-      color: const Color(0xFF1A1A1A),
+      color: PixelPalette.background,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Expanded(
                 child: timers.isEmpty
                     ? _buildEmptyState()
@@ -60,26 +62,43 @@ class _CountdownScreenState extends ConsumerState<CountdownScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
-          'Countdown',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              color: PixelPalette.accentBlue,
+              child: const Icon(Icons.hourglass_empty, color: PixelPalette.background, size: 16),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'COUNTDOWN',
+              style: TextStyle(
+                color: PixelPalette.accentBlue,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+          ],
         ),
         Row(
           children: [
-            IconButton(
-              icon: const Icon(Icons.add, color: Color(0xFF00FF00)),
-              onPressed: () => _showAddDialog(),
-            ),
-            TextButton(
-              onPressed: widget.onBack,
-              child: const Text(
-                'Back',
-                style: TextStyle(color: Color(0xFF00FF00), fontSize: 16),
+            GestureDetector(
+              onTap: () => _showAddDialog(),
+              child: Container(
+                width: 32,
+                height: 32,
+                color: PixelPalette.accentBlue,
+                child: const Icon(Icons.add, color: PixelPalette.background, size: 20),
               ),
+            ),
+            const SizedBox(width: 8),
+            PixelButton(
+              label: 'BACK',
+              onTap: widget.onBack,
+              isSmall: true,
+              color: PixelPalette.accentBlue,
             ),
           ],
         ),
@@ -89,33 +108,34 @@ class _CountdownScreenState extends ConsumerState<CountdownScreen> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.timer_outlined,
-            size: 64,
-            color: Colors.white.withOpacity(0.3),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No countdowns yet',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
-              fontSize: 16,
+      child: PixelContainer(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              color: PixelPalette.grayDim,
+              child: const Icon(Icons.timer_outlined, size: 32, color: PixelPalette.grayMedium),
             ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () => _showAddDialog(),
-            icon: const Icon(Icons.add),
-            label: const Text('Add Countdown'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00FF00),
-              foregroundColor: Colors.black,
+            const SizedBox(height: 16),
+            const Text(
+              'NO COUNTDOWNS YET',
+              style: TextStyle(
+                color: PixelPalette.grayMedium,
+                fontSize: 12,
+                letterSpacing: 1,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 24),
+            PixelButton(
+              label: 'ADD COUNTDOWN',
+              onTap: () => _showAddDialog(),
+              color: PixelPalette.accentBlue,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -131,85 +151,91 @@ class _CountdownScreenState extends ConsumerState<CountdownScreen> {
   }
 
   Widget _buildTimerCard(CountdownTimer timer) {
-    final remaining = timer.remaining;
     final isExpired = timer.isExpired;
+    final cardColor = isExpired ? PixelPalette.accentRed : PixelPalette.accentBlue;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isExpired ? Colors.red.withOpacity(0.5) : timer.color.withOpacity(0.3),
-          width: 1,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PixelContainer(
+        borderColor: isExpired ? PixelPalette.accentRed : PixelPalette.grayDim,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            // 颜色指示器
+            Container(
+              width: 4,
+              height: 60,
+              color: cardColor,
+            ),
+            const SizedBox(width: 16),
+            // 内容
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    timer.name.toUpperCase(),
+                    style: const TextStyle(
+                      color: PixelPalette.grayBright,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isExpired ? 'EXPIRED' : timer.displayString,
+                    style: TextStyle(
+                      color: cardColor,
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  Text(
+                    _formatTargetDate(timer.targetDate),
+                    style: const TextStyle(
+                      color: PixelPalette.grayMedium,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 操作按钮
+            GestureDetector(
+              onTap: () {
+                ref.read(countdownProvider.notifier).toggleTimer(timer.id);
+              },
+              child: Container(
+                width: 32,
+                height: 32,
+                color: PixelPalette.grayDim,
+                child: Icon(
+                  timer.isActive ? Icons.pause : Icons.play_arrow,
+                  color: PixelPalette.grayBright,
+                  size: 18,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () {
+                ref.read(countdownProvider.notifier).removeTimer(timer.id);
+              },
+              child: Container(
+                width: 32,
+                height: 32,
+                color: PixelPalette.dim(PixelPalette.accentRed, 0.3),
+                child: const Icon(
+                  Icons.delete_outline,
+                  color: PixelPalette.accentRed,
+                  size: 18,
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-      child: Row(
-        children: [
-          // 颜色指示器
-          Container(
-            width: 4,
-            height: 50,
-            decoration: BoxDecoration(
-              color: timer.color,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 16),
-          // 内容
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  timer.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isExpired ? 'Expired' : timer.displayString,
-                  style: TextStyle(
-                    color: isExpired ? Colors.red : timer.color,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-                Text(
-                  _formatTargetDate(timer.targetDate),
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 操作按钮
-          IconButton(
-            icon: Icon(
-              timer.isActive ? Icons.pause : Icons.play_arrow,
-              color: Colors.white.withOpacity(0.7),
-            ),
-            onPressed: () {
-              ref.read(countdownProvider.notifier).toggleTimer(timer.id);
-            },
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.delete_outline,
-              color: Colors.white.withOpacity(0.5),
-            ),
-            onPressed: () {
-              ref.read(countdownProvider.notifier).removeTimer(timer.id);
-            },
-          ),
-        ],
       ),
     );
   }
@@ -227,92 +253,149 @@ class _CountdownScreenState extends ConsumerState<CountdownScreen> {
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          backgroundColor: const Color(0xFF2A2A2A),
-          title: const Text('Add Countdown', style: TextStyle(color: Colors.white)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  labelStyle: TextStyle(color: Colors.white70),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Colors.white24),
+        builder: (context, setState) => Dialog(
+          backgroundColor: PixelPalette.grayDark,
+          shape: const RoundedRectangleBorder(),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              border: Border.all(color: PixelPalette.accentBlue, width: 2),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'ADD COUNTDOWN',
+                  style: TextStyle(
+                    color: PixelPalette.accentBlue,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1,
                   ),
                 ),
-                onChanged: (value) => name = value,
-              ),
-              const SizedBox(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Date', style: TextStyle(color: Colors.white70)),
-                subtitle: Text(
-                  '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
-                  style: const TextStyle(color: Colors.white),
-                ),
-                onTap: () async {
-                  final date = await showDatePicker(
-                    context: context,
-                    initialDate: selectedDate,
-                    firstDate: DateTime.now(),
-                    lastDate: DateTime.now().add(const Duration(days: 3650)),
-                  );
-                  if (date != null) {
-                    setState(() => selectedDate = date);
-                  }
-                },
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Time', style: TextStyle(color: Colors.white70)),
-                subtitle: Text(
-                  '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
-                  style: const TextStyle(color: Colors.white),
-                ),
-                onTap: () async {
-                  final time = await showTimePicker(
-                    context: context,
-                    initialTime: selectedTime,
-                  );
-                  if (time != null) {
-                    setState(() => selectedTime = time);
-                  }
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                if (name.isNotEmpty) {
-                  final targetDate = DateTime(
-                    selectedDate.year,
-                    selectedDate.month,
-                    selectedDate.day,
-                    selectedTime.hour,
-                    selectedTime.minute,
-                  );
-                  ref.read(countdownProvider.notifier).addTimer(
-                    CountdownTimer(
-                      id: DateTime.now().millisecondsSinceEpoch.toString(),
-                      name: name,
-                      targetDate: targetDate,
+                const SizedBox(height: 20),
+                TextField(
+                  style: const TextStyle(color: PixelPalette.grayBright),
+                  decoration: const InputDecoration(
+                    labelText: 'NAME',
+                    labelStyle: TextStyle(color: PixelPalette.grayMedium, fontSize: 10, letterSpacing: 1),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: PixelPalette.grayDim),
                     ),
-                  );
-                  Navigator.pop(context);
-                }
-              },
-              child: const Text('Add'),
+                    focusedBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: PixelPalette.accentBlue),
+                    ),
+                  ),
+                  onChanged: (value) => name = value,
+                ),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: selectedDate,
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                    );
+                    if (date != null) {
+                      setState(() => selectedDate = date);
+                    }
+                  },
+                  child: _buildDateTimeRow(
+                    'DATE',
+                    '${selectedDate.year}-${selectedDate.month.toString().padLeft(2, '0')}-${selectedDate.day.toString().padLeft(2, '0')}',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                GestureDetector(
+                  onTap: () async {
+                    final time = await showTimePicker(
+                      context: context,
+                      initialTime: selectedTime,
+                    );
+                    if (time != null) {
+                      setState(() => selectedTime = time);
+                    }
+                  },
+                  child: _buildDateTimeRow(
+                    'TIME',
+                    '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    PixelButton(
+                      label: 'CANCEL',
+                      onTap: () => Navigator.pop(context),
+                      isSmall: true,
+                      color: PixelPalette.grayMedium,
+                    ),
+                    const SizedBox(width: 12),
+                    PixelButton(
+                      label: 'ADD',
+                      onTap: () {
+                        if (name.isNotEmpty) {
+                          final targetDate = DateTime(
+                            selectedDate.year,
+                            selectedDate.month,
+                            selectedDate.day,
+                            selectedTime.hour,
+                            selectedTime.minute,
+                          );
+                          ref.read(countdownProvider.notifier).addTimer(
+                            CountdownTimer(
+                              id: DateTime.now().millisecondsSinceEpoch.toString(),
+                              name: name,
+                              targetDate: targetDate,
+                            ),
+                          );
+                          Navigator.pop(context);
+                        }
+                      },
+                      isSmall: true,
+                      color: PixelPalette.accentBlue,
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+  
+  Widget _buildDateTimeRow(String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: PixelPalette.grayMedium,
+            fontSize: 10,
+            letterSpacing: 1,
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: PixelPalette.grayDark,
+            border: Border.all(color: PixelPalette.accentBlue, width: 1),
+          ),
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: PixelPalette.accentBlue,
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
