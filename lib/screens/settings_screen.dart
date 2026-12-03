@@ -14,6 +14,7 @@ import 'package:pixel_things/platform/desktop/window_handler.dart';
 import 'package:pixel_things/screens/pomodoro_screen.dart';
 import 'package:pixel_things/screens/countdown_screen.dart';
 import 'package:pixel_things/screens/alarm_screen.dart';
+import 'package:pixel_things/screens/modules_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   final VoidCallback onBack;
@@ -54,6 +55,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               _buildSectionTitle('Theme'),
               const SizedBox(height: 12),
               _buildThemeSelector(),
+              const SizedBox(height: 32),
+              _buildSectionTitle('Display Modules'),
+              const SizedBox(height: 12),
+              _buildModulesButton(),
               const SizedBox(height: 32),
               _buildSectionTitle('Tools'),
               const SizedBox(height: 12),
@@ -180,6 +185,70 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         color: Colors.white.withOpacity(0.7),
         fontSize: 14,
         fontWeight: FontWeight.w500,
+      ),
+    );
+  }
+
+  Widget _buildModulesButton() {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => ModulesScreen(
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF2A2A2A),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: PixelColors.timeColor.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.dashboard_customize,
+                color: PixelColors.timeColor,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 16),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Manage Modules',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    'Toggle, reorder, and configure display modules',
+                    style: TextStyle(
+                      color: Colors.white54,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              color: Colors.white54,
+            ),
+          ],
+        ),
       ),
     );
   }

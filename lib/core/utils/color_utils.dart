@@ -9,6 +9,9 @@ class PixelColors {
   static const Color weekInactive = Color(0xFF333333);
   static const Color colonColor = Color(0xFF00FF00);
   static const Color secondsColor = Color(0xFF00CC00);
+  static const Color infoColor = Color(0xFF00CCFF);
+  static const Color errorColor = Color(0xFFFF6666);
+  static const Color placeholderColor = Color(0xFF666666);
 
   static const List<Color> fireColors = [
     Color(0xFF000000),

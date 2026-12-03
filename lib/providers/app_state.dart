@@ -5,6 +5,7 @@ import 'package:pixel_things/core/models/pixel_matrix.dart';
 import 'package:pixel_things/core/models/display_state.dart';
 import 'package:pixel_things/core/models/clock_layout.dart';
 import 'package:pixel_things/core/models/app_settings.dart';
+import 'package:pixel_things/core/models/display_module.dart';
 import 'package:pixel_things/core/fonts/pixel_font.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
 import 'package:pixel_things/core/utils/date_utils.dart';
@@ -41,6 +42,15 @@ class AppState extends ChangeNotifier {
   ClockDisplayMode _targetLayoutMode = ClockDisplayMode.centered;
   static const _layoutAnimationDuration = 300; // ms
 
+  // Module cycling. Empty until the settings screen syncs a saved list,
+  // so the first frame still shows the clock instead of a blank matrix.
+  bool _modulesSynced = false;
+  List<ModuleState> _enabledModules = [];
+  int _currentModuleIndex = 0;
+  int _moduleCycleTimer = 0;
+  static const int _moduleCycleDuration = 3000;
+  final Map<ModuleType, ModuleRenderData> _moduleRender = {};
+
   AppState() {
     _matrix = PixelMatrix(width: _matrixWidth, height: _matrixHeight);
     _startClockUpdate();
@@ -54,6 +64,54 @@ class AppState extends ChangeNotifier {
   String? get activePluginId => _pluginManager.activePluginId;
   DateDisplayMode get dateDisplayMode => _dateDisplayMode;
   bool get showingDate => _showingDate;
+  List<ModuleState> get enabledModules => _enabledModules;
+  int get currentModuleIndex => _currentModuleIndex;
+  ModuleState? get currentModule => 
+      _enabledModules.isNotEmpty ? _enabledModules[_currentModuleIndex] : null;
+
+  void syncEnabledModules(
+    List<ModuleState> modules,
+    Map<ModuleType, ModuleRenderData> renders,
+  ) {
+    final sameList = _sameEnabledModules(_enabledModules, modules);
+    var sameRender = _moduleRender.length == renders.length;
+    if (sameRender) {
+      for (final entry in renders.entries) {
+        final current = _moduleRender[entry.key];
+        if (current == null ||
+            current.text != entry.value.text ||
+            current.isError != entry.value.isError ||
+            current.isPlaceholder != entry.value.isPlaceholder) {
+          sameRender = false;
+          break;
+        }
+      }
+    }
+
+    if (_modulesSynced && sameList && sameRender) return;
+
+    _modulesSynced = true;
+    if (!sameList) {
+      _enabledModules = List<ModuleState>.from(modules);
+      if (_enabledModules.isEmpty) {
+        _currentModuleIndex = 0;
+      } else if (_currentModuleIndex >= _enabledModules.length) {
+        _currentModuleIndex = 0;
+      }
+    }
+    _moduleRender
+      ..clear()
+      ..addAll(renders);
+    notifyListeners();
+  }
+
+  bool _sameEnabledModules(List<ModuleState> a, List<ModuleState> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].type != b[i].type || a[i].order != b[i].order) return false;
+    }
+    return true;
+  }
 
   void setDateDisplaySettings({
     DateDisplayMode? mode,
@@ -146,6 +204,15 @@ class AppState extends ChangeNotifier {
       _showingDate = false;
       _alternateTimer = 0;
     }
+
+    // Handle module cycling
+    if (_enabledModules.length > 1 && !_pluginManager.isPluginActive) {
+      _moduleCycleTimer += 500;
+      if (_moduleCycleTimer >= _moduleCycleDuration) {
+        _moduleCycleTimer = 0;
+        _currentModuleIndex = (_currentModuleIndex + 1) % _enabledModules.length;
+      }
+    }
   }
 
   void _updateDisplay(int deltaTime) {
@@ -165,6 +232,31 @@ class AppState extends ChangeNotifier {
   }
 
   void _renderClockOnly() {
+    if (!_modulesSynced) {
+      _renderDateTimeClock();
+      return;
+    }
+    if (_enabledModules.isEmpty) {
+      _renderInfoText('NO MOD', isPlaceholder: true);
+      return;
+    }
+
+    final index = _currentModuleIndex.clamp(0, _enabledModules.length - 1);
+    final module = _enabledModules[index];
+    if (module.type == ModuleType.dateTime) {
+      _renderDateTimeClock();
+      return;
+    }
+
+    final render = _moduleRender[module.type];
+    _renderInfoText(
+      render?.text ?? '---',
+      isError: render?.isError ?? false,
+      isPlaceholder: render?.isPlaceholder ?? true,
+    );
+  }
+
+  void _renderDateTimeClock() {
     // 根据动画进度插值计算位置
     final progress = _clockLayout.animationProgress;
     
@@ -237,7 +329,6 @@ class AppState extends ChangeNotifier {
         }
       }
 
-      // 渲染星期指示器 (仅在大字体模式)
       if (_clockLayout.showWeekIndicator) {
         _renderWeekIndicator(currentY + largeHeight + 2, opacity);
       }
@@ -274,6 +365,41 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void _renderInfoText(
+    String raw, {
+    bool isError = false,
+    bool isPlaceholder = false,
+  }) {
+    var text = PixelFont.sanitizeSmall(raw);
+    final maxChars = _matrixWidth <= 0
+        ? 1
+        : ((_matrixWidth + PixelFont.charSpacing) /
+                (PixelFont.charWidth + PixelFont.charSpacing))
+            .floor()
+            .clamp(1, 64);
+    if (text.length > maxChars) {
+      text = text.substring(0, maxChars);
+    }
+
+    final color = isError
+        ? PixelColors.errorColor
+        : isPlaceholder
+            ? PixelColors.placeholderColor
+            : PixelColors.infoColor;
+    final textMatrix = PixelFont.renderSmallText(text, color);
+    final startX = ((_matrixWidth - textMatrix.width) ~/ 2).clamp(0, _matrixWidth);
+    final startY = ((_matrixHeight - PixelFont.charHeight) ~/ 2).clamp(0, _matrixHeight);
+
+    for (var y = 0; y < PixelFont.charHeight; y++) {
+      for (var x = 0; x < textMatrix.width; x++) {
+        final pixel = textMatrix.getPixel(x, y);
+        if (pixel.value != 0xFF000000 && pixel.opacity > 0) {
+          _matrix.setPixel(startX + x, startY + y, pixel);
+        }
+      }
+    }
+  }
+
   void _renderEffectWithClock(int deltaTime) {
     if (_pluginManager.isCombineMode) {
       _pluginManager.updateCombinedPlugins(_matrix, deltaTime);
@@ -284,6 +410,15 @@ class AppState extends ChangeNotifier {
   }
 
   void _renderClockOverlay() {
+    if (_modulesSynced && !_enabledModules.any((module) => module.type == ModuleType.dateTime)) {
+      if (_enabledModules.isEmpty) return;
+      final index = _currentModuleIndex.clamp(0, _enabledModules.length - 1);
+      final module = _enabledModules[index];
+      final render = _moduleRender[module.type];
+      _renderOverlayText(render?.text ?? '---');
+      return;
+    }
+
     final timeText = _currentTime;
     final timeMatrix = PixelFont.renderSmallText(timeText, PixelColors.timeColor);
 
@@ -314,6 +449,22 @@ class AppState extends ChangeNotifier {
     for (var y = 0; y < PixelFont.charHeight; y++) {
       for (var x = 0; x < timeMatrix.width; x++) {
         final color = timeMatrix.getPixel(x, y);
+        if (color.value != 0xFF000000 && color.opacity > 0) {
+          _matrix.setPixel(startX + x, startY + y, color);
+        }
+      }
+    }
+  }
+
+  void _renderOverlayText(String raw) {
+    final text = PixelFont.sanitizeSmall(raw);
+    final textMatrix = PixelFont.renderSmallText(text, PixelColors.infoColor);
+    const startX = 2;
+    const startY = 1;
+
+    for (var y = 0; y < PixelFont.charHeight; y++) {
+      for (var x = 0; x < textMatrix.width; x++) {
+        final color = textMatrix.getPixel(x, y);
         if (color.value != 0xFF000000 && color.opacity > 0) {
           _matrix.setPixel(startX + x, startY + y, color);
         }
@@ -412,3 +563,15 @@ class AppState extends ChangeNotifier {
 }
 
 final appStateProvider = ChangeNotifierProvider((ref) => AppState());
+
+class ModuleRenderData {
+  final String text;
+  final bool isError;
+  final bool isPlaceholder;
+
+  const ModuleRenderData({
+    required this.text,
+    this.isError = false,
+    this.isPlaceholder = false,
+  });
+}
