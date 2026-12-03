@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/providers/app_state.dart';
 import 'package:pixel_things/providers/settings_provider.dart';
-import 'package:pixel_things/core/utils/color_utils.dart';
 import 'package:pixel_things/core/models/app_theme.dart';
-import 'package:pixel_things/widgets/color_picker.dart';
-import 'package:pixel_things/widgets/pixel_cat_view.dart';
+import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/core/sprites/pixel_cat.dart';
+import 'package:pixel_things/widgets/pixel_ui_components.dart';
+import 'package:pixel_things/widgets/pixel_cat_view.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
 import 'package:pixel_things/platform/settings_backup.dart';
 import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
@@ -16,6 +16,8 @@ import 'package:pixel_things/platform/desktop/window_handler.dart';
 import 'package:pixel_things/screens/pomodoro_screen.dart';
 import 'package:pixel_things/screens/countdown_screen.dart';
 import 'package:pixel_things/screens/alarm_screen.dart';
+import 'package:pixel_things/screens/modules_screen.dart';
+import 'package:pixel_things/screens/pixel_art_studio.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   final VoidCallback onBack;
@@ -40,48 +42,63 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final activePluginId = appState.activePluginId;
 
     return Container(
-      color: const Color(0xFF1A1A1A),
+      color: PixelPalette.background,
       child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(),
-              const SizedBox(height: 24),
-              _buildSectionTitle('Pixel cat'),
-              const SizedBox(height: 12),
-              _buildCatSettings(),
-              const SizedBox(height: 32),
-              _buildSectionTitle('Effects'),
-              const SizedBox(height: 12),
-              _buildEffectsList(ref, plugins, activePluginId),
-              const SizedBox(height: 32),
-              _buildSectionTitle('Theme'),
-              const SizedBox(height: 12),
-              _buildThemeSelector(),
-              const SizedBox(height: 32),
-              _buildSectionTitle('Tools'),
-              const SizedBox(height: 12),
-              _buildToolsSection(),
-              if (PlatformUtils.isDesktop) ...[
-                const SizedBox(height: 32),
-                _buildSectionTitle('Screensaver'),
-                const SizedBox(height: 12),
-                _buildScreensaverSettings(),
-              ],
-              const SizedBox(height: 32),
-              _buildSectionTitle('Language'),
-              const SizedBox(height: 12),
-              _buildLanguageSelector(),
-              const SizedBox(height: 32),
-              _buildSectionTitle('Backup'),
-              const SizedBox(height: 12),
-              _buildBackupSection(),
-              const SizedBox(height: 32),
-              _buildSectionTitle('Controls'),
-              const SizedBox(height: 12),
-              _buildControlsInfo(),
+              const SizedBox(height: 16),
+              Expanded(
+                child: ListView(
+                  children: [
+                    const PixelSectionHeader(title: 'Pixel Art Studio'),
+                    const SizedBox(height: 8),
+                    _buildPixelArtStudioEntry(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Effects'),
+                    const SizedBox(height: 8),
+                    _buildEffectsGrid(ref, plugins, activePluginId),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Theme'),
+                    const SizedBox(height: 8),
+                    _buildThemeSelector(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Display Modules'),
+                    const SizedBox(height: 8),
+                    _buildModulesButton(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Pixel cat'),
+                    const SizedBox(height: 8),
+                    _buildCatSettings(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Tools'),
+                    const SizedBox(height: 8),
+                    _buildToolsSection(),
+                    if (PlatformUtils.isDesktop) ...[
+                      const SizedBox(height: 20),
+                      const PixelSectionHeader(title: 'Screensaver'),
+                      const SizedBox(height: 8),
+                      _buildScreensaverSettings(),
+                    ],
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Language'),
+                    const SizedBox(height: 8),
+                    _buildLanguageSelector(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Backup'),
+                    const SizedBox(height: 8),
+                    _buildBackupSection(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Controls'),
+                    const SizedBox(height: 8),
+                    _buildControlsInfo(),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -93,25 +110,91 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
-          'Settings',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        TextButton(
-          onPressed: widget.onBack,
-          child: const Text(
-            'Back',
-            style: TextStyle(
-              color: PixelColors.timeColor,
-              fontSize: 16,
+        Row(
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              color: PixelPalette.amberBright,
+              child: const Icon(Icons.settings, color: PixelPalette.background, size: 16),
             ),
-          ),
+            const SizedBox(width: 12),
+            const Text(
+              'SETTINGS',
+              style: TextStyle(
+                color: PixelPalette.amberBright,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+          ],
+        ),
+        PixelButton(
+          label: 'BACK',
+          onTap: widget.onBack,
+          isSmall: true,
         ),
       ],
+    );
+  }
+  
+  Widget _buildPixelArtStudioEntry() {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => PixelArtStudio(
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
+        );
+      },
+      child: PixelContainer(
+        borderColor: PixelPalette.amberMedium,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              color: PixelPalette.amberDim,
+              child: const Icon(Icons.grid_3x3, color: PixelPalette.amberBright, size: 28),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'PIXEL ART STUDIO',
+                    style: TextStyle(
+                      color: PixelPalette.amberBright,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Create, import, and share pixel art',
+                    style: TextStyle(
+                      color: PixelPalette.grayMedium,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 24,
+              height: 24,
+              color: PixelPalette.amberDark,
+              child: const Icon(Icons.chevron_right, color: PixelPalette.amberMedium, size: 16),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -119,16 +202,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settings = ref.watch(settingsProvider);
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
-    return Container(
+    return PixelContainer(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-      ),
       child: Column(
         children: [
-          _SettingsSwitch(
-            title: 'Enable Screensaver',
+          _PixelSettingsSwitch(
+            title: 'ENABLE SCREENSAVER',
             subtitle: 'Activate after idle timeout',
             value: settings.screensaverEnabled,
             onChanged: (value) {
@@ -136,9 +215,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ScreensaverHandler.instance.setEnabled(value);
             },
           ),
-          const SizedBox(height: 16),
-          _SettingsDropdown(
-            title: 'Idle Timeout',
+          const SizedBox(height: 12),
+          _PixelSettingsDropdown(
+            title: 'IDLE TIMEOUT',
             value: settings.screensaverTimeoutMin,
             items: const [1, 2, 5, 10, 15, 30],
             suffix: 'min',
@@ -149,9 +228,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               );
             },
           ),
-          const SizedBox(height: 16),
-          _SettingsSwitch(
-            title: 'Launch at Startup',
+          const SizedBox(height: 12),
+          _PixelSettingsSwitch(
+            title: 'LAUNCH AT STARTUP',
             subtitle: 'Start automatically when system boots',
             value: settings.launchAtStartup,
             onChanged: (value) async {
@@ -159,33 +238,165 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               await LaunchAtStartupHandler.setEnabled(value);
             },
           ),
-          const SizedBox(height: 16),
-          _SettingsButton(
-            title: 'Start Screensaver Now',
-            onTap: () {
-              ScreensaverHandler.instance.forceActivate();
-              widget.onBack();
-            },
-          ),
-          const SizedBox(height: 8),
-          _SettingsButton(
-            title: 'Toggle Fullscreen',
-            onTap: () {
-              WindowHandler.instance.toggleFullscreen();
-            },
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: PixelButton(
+                  label: 'SCREENSAVER',
+                  onTap: () {
+                    ScreensaverHandler.instance.forceActivate();
+                    widget.onBack();
+                  },
+                  isSmall: true,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PixelButton(
+                  label: 'FULLSCREEN',
+                  onTap: () {
+                    WindowHandler.instance.toggleFullscreen();
+                  },
+                  isSmall: true,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        color: Colors.white.withOpacity(0.7),
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
+
+  Widget _buildModulesButton() {
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => ModulesScreen(
+              onBack: () => Navigator.pop(context),
+            ),
+          ),
+        );
+      },
+      child: PixelContainer(
+        borderColor: PixelPalette.amberMedium,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              color: PixelPalette.amberDim,
+              child: const Icon(
+                Icons.dashboard_customize,
+                color: PixelPalette.amberBright,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'DISPLAY MODULES',
+                    style: TextStyle(
+                      color: PixelPalette.amberBright,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Toggle, reorder, and configure display modules',
+                    style: TextStyle(
+                      color: PixelPalette.grayMedium,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 24,
+              height: 24,
+              color: PixelPalette.amberDark,
+              child: const Icon(
+                Icons.chevron_right,
+                color: PixelPalette.amberMedium,
+                size: 16,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCatSettings() {
+    final settings = ref.watch(settingsProvider);
+    final settingsNotifier = ref.read(settingsProvider.notifier);
+    final appState = ref.read(appStateProvider);
+
+    return PixelContainer(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'PLACEHOLDER PIXEL CAT',
+              style: TextStyle(
+                color: PixelPalette.grayMedium,
+                fontSize: 11,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _CatPosePreview(pose: CatPose.standing, label: 'STANDING'),
+              _CatPosePreview(pose: CatPose.sitting, label: 'SITTING'),
+              _CatPosePreview(pose: CatPose.sleeping, label: 'SLEEPING'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _PixelSettingsSwitch(
+            title: 'SHOW BELOW THE TIME',
+            subtitle: 'Sitting pixel cat under the clock',
+            value: settings.showCatDecoration,
+            onChanged: (value) {
+              settingsNotifier.setShowCatDecoration(value);
+              appState.setCatSettings(showDecoration: value);
+            },
+          ),
+          const SizedBox(height: 12),
+          _PixelSettingsSwitch(
+            title: 'SHOW LOADING ANIMATION',
+            subtitle: 'Walking cat on startup',
+            value: settings.showCatLoading,
+            onChanged: (value) {
+              settingsNotifier.setShowCatLoading(value);
+              appState.setCatSettings(showLoading: value);
+              if (value) appState.startCatLoading();
+            },
+          ),
+          const SizedBox(height: 12),
+          _PixelSettingsSwitch(
+            title: 'SHOW IDLE CAT',
+            subtitle: 'Sleeping cat when the screen is kept on',
+            value: settings.showCatIdle,
+            onChanged: (value) {
+              settingsNotifier.setShowCatIdle(value);
+              appState.setCatSettings(showIdle: value);
+            },
+          ),
+        ],
       ),
     );
   }
@@ -195,7 +406,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final currentThemeId = settings.themeId;
 
     return SizedBox(
-      height: 60,
+      height: 72,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: AppThemes.all.length,
@@ -204,39 +415,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           final isSelected = theme.id == currentThemeId;
 
           return Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 8),
             child: GestureDetector(
               onTap: () {
                 ref.read(settingsProvider.notifier).setTheme(theme.id);
               },
               child: Container(
-                width: 60,
+                width: 72,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? theme.timeColor.withOpacity(0.3)
-                      : const Color(0xFF2A2A2A),
-                  borderRadius: BorderRadius.circular(12),
-                  border: isSelected
-                      ? Border.all(color: theme.timeColor, width: 2)
-                      : null,
+                      ? PixelPalette.dim(theme.timeColor, 0.2)
+                      : PixelPalette.grayDark,
+                  border: Border.all(
+                    color: isSelected ? theme.timeColor : PixelPalette.grayDim,
+                    width: 2,
+                  ),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                        color: theme.timeColor,
-                        shape: BoxShape.circle,
-                      ),
+                      width: 24,
+                      height: 24,
+                      color: theme.timeColor,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
-                      theme.name.split(' ').first,
+                      theme.name.split(' ').first.toUpperCase(),
                       style: TextStyle(
-                        color: isSelected ? theme.timeColor : Colors.white70,
-                        fontSize: 10,
+                        color: isSelected ? theme.timeColor : PixelPalette.grayMedium,
+                        fontSize: 8,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
                       ),
                     ),
                   ],
@@ -254,22 +465,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       children: [
         _buildToolButton(
           icon: Icons.timer,
-          label: 'Pomodoro',
-          color: const Color(0xFFFF6B6B),
+          label: 'POMODORO',
+          color: PixelPalette.accentRed,
           onTap: () => _navigateToTool('pomodoro'),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         _buildToolButton(
           icon: Icons.hourglass_empty,
-          label: 'Countdown',
-          color: const Color(0xFF4ECDC4),
+          label: 'COUNTDOWN',
+          color: PixelPalette.accentBlue,
           onTap: () => _navigateToTool('countdown'),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
         _buildToolButton(
           icon: Icons.alarm,
-          label: 'Alarm',
-          color: const Color(0xFFFFD93D),
+          label: 'ALARM',
+          color: PixelPalette.amberBright,
           onTap: () => _navigateToTool('alarm'),
         ),
       ],
@@ -286,22 +497,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 16),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.15),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: color.withOpacity(0.3)),
+            color: PixelPalette.dim(color, 0.15),
+            border: Border.all(color: PixelPalette.dim(color, 0.5), width: 2),
           ),
           child: Column(
             children: [
-              Icon(icon, color: color, size: 28),
-              const SizedBox(height: 8),
+              Container(
+                width: 28,
+                height: 28,
+                color: PixelPalette.dim(color, 0.3),
+                child: Icon(icon, color: color, size: 18),
+              ),
+              const SizedBox(height: 6),
               Text(
                 label,
                 style: TextStyle(
                   color: color,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
                 ),
               ),
             ],
@@ -335,8 +551,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final currentLang = settings.languageCode;
 
     final languages = [
-      ('system', 'System', Icons.settings),
-      ('en', 'English', Icons.language),
+      ('system', 'SYS', Icons.settings),
+      ('en', 'EN', Icons.language),
       ('zh', '中文', Icons.translate),
     ];
 
@@ -344,36 +560,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       children: languages.map((lang) {
         final isSelected = lang.$1 == currentLang;
         return Padding(
-          padding: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.only(right: 8),
           child: GestureDetector(
             onTap: () {
               ref.read(settingsProvider.notifier).setLanguage(lang.$1);
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? PixelColors.timeColor.withOpacity(0.2)
-                    : const Color(0xFF2A2A2A),
-                borderRadius: BorderRadius.circular(8),
-                border: isSelected
-                    ? Border.all(color: PixelColors.timeColor, width: 1)
-                    : null,
+                    ? PixelPalette.dim(PixelPalette.amberBright, 0.2)
+                    : PixelPalette.grayDark,
+                border: Border.all(
+                  color: isSelected ? PixelPalette.amberMedium : PixelPalette.grayDim,
+                  width: 2,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    lang.$3,
-                    color: isSelected ? PixelColors.timeColor : Colors.white70,
-                    size: 16,
+                  Container(
+                    width: 16,
+                    height: 16,
+                    color: isSelected ? PixelPalette.amberDim : PixelPalette.grayDim,
+                    child: Icon(
+                      lang.$3,
+                      color: isSelected ? PixelPalette.amberBright : PixelPalette.grayMedium,
+                      size: 10,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     lang.$2,
                     style: TextStyle(
-                      color: isSelected ? PixelColors.timeColor : Colors.white70,
-                      fontSize: 14,
+                      color: isSelected ? PixelPalette.amberBright : PixelPalette.grayMedium,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ],
@@ -385,190 +608,168 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildCatSettings() {
-    final settings = ref.watch(settingsProvider);
-    final settingsNotifier = ref.read(settingsProvider.notifier);
-    final appState = ref.read(appStateProvider);
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Placeholder pixel cat',
-              style: TextStyle(color: Colors.white54, fontSize: 12),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _CatPosePreview(pose: CatPose.standing, label: 'Standing'),
-              _CatPosePreview(pose: CatPose.sitting, label: 'Sitting'),
-              _CatPosePreview(pose: CatPose.sleeping, label: 'Sleeping'),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _SettingsSwitch(
-            title: 'Show below the time',
-            subtitle: 'Sitting pixel cat under the clock',
-            value: settings.showCatDecoration,
-            onChanged: (value) {
-              settingsNotifier.setShowCatDecoration(value);
-              appState.setCatSettings(showDecoration: value);
-            },
-          ),
-          const SizedBox(height: 16),
-          _SettingsSwitch(
-            title: 'Show Loading Animation',
-            subtitle: 'Walking cat on startup',
-            value: settings.showCatLoading,
-            onChanged: (value) {
-              settingsNotifier.setShowCatLoading(value);
-              appState.setCatSettings(showLoading: value);
-              if (value) appState.startCatLoading();
-            },
-          ),
-          const SizedBox(height: 16),
-          _SettingsSwitch(
-            title: 'Show Idle Cat',
-            subtitle: 'Sleeping cat when screen is kept on',
-            value: settings.showCatIdle,
-            onChanged: (value) {
-              settingsNotifier.setShowCatIdle(value);
-              appState.setCatSettings(showIdle: value);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildBackupSection() {
     final settings = ref.watch(settingsProvider);
 
-    return Container(
+    return PixelContainer(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-      ),
       child: Column(
         children: [
-          _SettingsButton(
-            title: 'Export Settings',
-            onTap: () async {
-              await SettingsBackup.shareSettings(settings);
-            },
-          ),
-          const SizedBox(height: 8),
-          _SettingsButton(
-            title: 'Import Settings',
-            onTap: () async {
-              final imported = await SettingsBackup.importSettings();
-              if (imported != null) {
-                await ref.read(settingsProvider.notifier).updateSettings((_) => imported);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Settings imported successfully')),
-                  );
-                }
-              }
-            },
-          ),
-          const SizedBox(height: 8),
-          _SettingsButton(
-            title: 'Copy to Clipboard',
-            onTap: () async {
-              final json = await SettingsBackup.settingsToClipboard(settings);
-              await Clipboard.setData(ClipboardData(text: json));
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Settings copied to clipboard')),
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 8),
-          _SettingsButton(
-            title: 'Reset to Defaults',
-            onTap: () {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: const Color(0xFF2A2A2A),
-                  title: const Text('Reset Settings', style: TextStyle(color: Colors.white)),
-                  content: const Text(
-                    'Are you sure you want to reset all settings to defaults?',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: const Text('Cancel'),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        ref.read(settingsProvider.notifier).resetToDefaults();
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Reset', style: TextStyle(color: Colors.red)),
-                    ),
-                  ],
+          Row(
+            children: [
+              Expanded(
+                child: PixelButton(
+                  label: 'EXPORT',
+                  onTap: () async {
+                    await SettingsBackup.shareSettings(settings);
+                  },
+                  isSmall: true,
                 ),
-              );
-            },
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PixelButton(
+                  label: 'IMPORT',
+                  onTap: () async {
+                    final imported = await SettingsBackup.importSettings();
+                    if (imported != null) {
+                      await ref.read(settingsProvider.notifier).updateSettings((_) => imported);
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Text('Settings imported'),
+                            backgroundColor: PixelPalette.accentGreen,
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  isSmall: true,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: PixelButton(
+                  label: 'COPY',
+                  onTap: () async {
+                    final json = await SettingsBackup.settingsToClipboard(settings);
+                    await Clipboard.setData(ClipboardData(text: json));
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Text('Copied to clipboard'),
+                          backgroundColor: PixelPalette.accentGreen,
+                        ),
+                      );
+                    }
+                  },
+                  isSmall: true,
+                  color: PixelPalette.grayMedium,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: PixelButton(
+                  label: 'RESET',
+                  onTap: () => _showResetDialog(),
+                  isSmall: true,
+                  color: PixelPalette.accentRed,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
-
-  void _showColorPicker(String title, Color initialColor, Function(Color) onConfirm) {
-    Color selectedColor = initialColor;
+  
+  void _showResetDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
-        title: Text(title, style: const TextStyle(color: Colors.white)),
-        content: HSVColorPicker(
-          initialColor: initialColor,
-          onColorChanged: (color) => selectedColor = color,
-          onConfirm: () {
-            onConfirm(selectedColor);
-            Navigator.pop(context);
-          },
+      builder: (context) => Dialog(
+        backgroundColor: PixelPalette.grayDark,
+        shape: const RoundedRectangleBorder(),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            border: Border.all(color: PixelPalette.accentRed, width: 2),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'RESET SETTINGS',
+                style: TextStyle(
+                  color: PixelPalette.accentRed,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Are you sure you want to reset all settings to defaults?',
+                style: TextStyle(color: PixelPalette.grayBright, fontSize: 12),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  PixelButton(
+                    label: 'CANCEL',
+                    onTap: () => Navigator.pop(context),
+                    isSmall: true,
+                    color: PixelPalette.grayMedium,
+                  ),
+                  const SizedBox(width: 12),
+                  PixelButton(
+                    label: 'RESET',
+                    onTap: () {
+                      ref.read(settingsProvider.notifier).resetToDefaults();
+                      Navigator.pop(context);
+                    },
+                    isSmall: true,
+                    color: PixelPalette.accentRed,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildEffectsList(WidgetRef ref, List plugins, String? activePluginId) {
+  Widget _buildEffectsGrid(WidgetRef ref, List plugins, String? activePluginId) {
     final appState = ref.read(appStateProvider);
 
     return Column(
       children: [
-        _EffectItem(
-          name: 'Clock Only',
+        PixelListItem(
+          title: 'CLOCK ONLY',
+          subtitle: 'Display time without effects',
           isSelected: activePluginId == null,
           onTap: () {
             appState.deactivatePlugin();
             widget.onBack();
           },
         ),
-        ...plugins.map((plugin) => _EffectItem(
-          name: plugin.name,
-          isSelected: plugin.id == activePluginId,
-          onTap: () {
-            appState.activatePlugin(plugin.id);
-            widget.onBack();
-          },
+        const SizedBox(height: 8),
+        ...plugins.map((plugin) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: PixelListItem(
+            title: plugin.name.toUpperCase(),
+            isSelected: plugin.id == activePluginId,
+            onTap: () {
+              appState.activatePlugin(plugin.id);
+              widget.onBack();
+            },
+          ),
         )),
       ],
     );
@@ -577,41 +778,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildControlsInfo() {
     final controls = PlatformUtils.isDesktop
         ? [
-            ('Space', 'Toggle effect'),
-            ('Esc', 'Clock only mode'),
+            ('SPACE', 'Toggle effect'),
+            ('ESC', 'Clock only mode'),
             ('S', 'Open/close settings'),
-            ('Arrow keys', 'Switch effects'),
+            ('ARROWS', 'Switch effects'),
           ]
         : [
-            ('Single Tap', 'Next effect'),
-            ('Double Tap', 'Clock only mode'),
-            ('Long Press', 'Open settings'),
+            ('TAP', 'Next effect'),
+            ('DOUBLE TAP', 'Clock only mode'),
+            ('HOLD', 'Open settings'),
           ];
 
-    return Container(
+    return PixelContainer(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-      ),
       child: Column(
         children: controls.map((control) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                control.$1,
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.6),
-                  fontSize: 14,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: PixelPalette.grayDark,
+                  border: Border.all(color: PixelPalette.amberDark, width: 1),
+                ),
+                child: Text(
+                  control.$1,
+                  style: const TextStyle(
+                    color: PixelPalette.amberMedium,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
               Text(
                 control.$2,
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 14,
+                  color: PixelPalette.grayBright,
+                  fontSize: 12,
                 ),
               ),
             ],
@@ -633,7 +839,7 @@ class _CatPosePreview extends StatelessWidget {
     return Column(
       children: [
         ColoredBox(
-          color: const Color(0xFF000000),
+          color: PixelPalette.background,
           child: Padding(
             padding: const EdgeInsets.all(4),
             child: PixelCatView(pose: pose, pixelSize: 3),
@@ -642,72 +848,24 @@ class _CatPosePreview extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 12),
+          style: const TextStyle(
+            color: PixelPalette.grayMedium,
+            fontSize: 10,
+            letterSpacing: 0.5,
+          ),
         ),
       ],
     );
   }
 }
 
-class _EffectItem extends StatelessWidget {
-  final String name;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _EffectItem({
-    required this.name,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: isSelected
-            ? PixelColors.timeColor.withOpacity(0.2)
-            : const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    color: isSelected ? PixelColors.timeColor : Colors.white,
-                    fontSize: 16,
-                  ),
-                ),
-                if (isSelected)
-                  const Text(
-                    '●',
-                    style: TextStyle(
-                      color: PixelColors.timeColor,
-                      fontSize: 12,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsSwitch extends StatelessWidget {
+class _PixelSettingsSwitch extends StatelessWidget {
   final String title;
   final String? subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  const _SettingsSwitch({
+  const _PixelSettingsSwitch({
     required this.title,
     this.subtitle,
     required this.value,
@@ -725,37 +883,41 @@ class _SettingsSwitch extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                style: const TextStyle(
+                  color: PixelPalette.grayBright,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
               ),
               if (subtitle != null)
                 Text(
                   subtitle!,
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
-                    fontSize: 12,
+                  style: const TextStyle(
+                    color: PixelPalette.grayMedium,
+                    fontSize: 10,
                   ),
                 ),
             ],
           ),
         ),
-        Switch(
+        PixelSwitch(
           value: value,
           onChanged: onChanged,
-          activeColor: PixelColors.timeColor,
         ),
       ],
     );
   }
 }
 
-class _SettingsDropdown extends StatelessWidget {
+class _PixelSettingsDropdown extends StatelessWidget {
   final String title;
   final int value;
   final List<int> items;
   final String suffix;
   final ValueChanged<int> onChanged;
 
-  const _SettingsDropdown({
+  const _PixelSettingsDropdown({
     required this.title,
     required this.value,
     required this.items,
@@ -770,19 +932,25 @@ class _SettingsDropdown extends StatelessWidget {
       children: [
         Text(
           title,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
+          style: const TextStyle(
+            color: PixelPalette.grayBright,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
         ),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFF3A3A3A),
-            borderRadius: BorderRadius.circular(8),
+            color: PixelPalette.grayDark,
+            border: Border.all(color: PixelPalette.amberDark, width: 2),
           ),
           child: DropdownButton<int>(
             value: value,
-            dropdownColor: const Color(0xFF3A3A3A),
+            dropdownColor: PixelPalette.grayDark,
             underline: const SizedBox(),
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            icon: const Icon(Icons.arrow_drop_down, color: PixelPalette.amberMedium, size: 18),
+            style: const TextStyle(color: PixelPalette.amberBright, fontSize: 12),
             items: items.map((item) => DropdownMenuItem(
               value: item,
               child: Text('$item $suffix'),
@@ -791,41 +959,6 @@ class _SettingsDropdown extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SettingsButton extends StatelessWidget {
-  final String title;
-  final VoidCallback onTap;
-
-  const _SettingsButton({
-    required this.title,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: PixelColors.timeColor.withOpacity(0.2),
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Center(
-            child: Text(
-              title,
-              style: const TextStyle(
-                color: PixelColors.timeColor,
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

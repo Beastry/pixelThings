@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/core/models/timer_models.dart';
+import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/providers/timer_provider.dart';
+import 'package:pixel_things/widgets/pixel_ui_components.dart';
 
 class AlarmScreen extends ConsumerWidget {
   final VoidCallback onBack;
@@ -13,15 +15,15 @@ class AlarmScreen extends ConsumerWidget {
     final alarms = ref.watch(alarmProvider);
 
     return Container(
-      color: const Color(0xFF1A1A1A),
+      color: PixelPalette.background,
       child: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeader(context, ref),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Expanded(
                 child: alarms.isEmpty
                     ? _buildEmptyState(context, ref)
@@ -38,26 +40,42 @@ class AlarmScreen extends ConsumerWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
-          'Alarms',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 28,
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              color: PixelPalette.amberBright,
+              child: const Icon(Icons.alarm, color: PixelPalette.background, size: 16),
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              'ALARMS',
+              style: TextStyle(
+                color: PixelPalette.amberBright,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 2,
+              ),
+            ),
+          ],
         ),
         Row(
           children: [
-            IconButton(
-              icon: const Icon(Icons.add, color: Color(0xFF00FF00)),
-              onPressed: () => _showAddDialog(context, ref),
-            ),
-            TextButton(
-              onPressed: onBack,
-              child: const Text(
-                'Back',
-                style: TextStyle(color: Color(0xFF00FF00), fontSize: 16),
+            GestureDetector(
+              onTap: () => _showAddDialog(context, ref),
+              child: Container(
+                width: 32,
+                height: 32,
+                color: PixelPalette.amberBright,
+                child: const Icon(Icons.add, color: PixelPalette.background, size: 20),
               ),
+            ),
+            const SizedBox(width: 8),
+            PixelButton(
+              label: 'BACK',
+              onTap: onBack,
+              isSmall: true,
             ),
           ],
         ),
@@ -67,33 +85,33 @@ class AlarmScreen extends ConsumerWidget {
 
   Widget _buildEmptyState(BuildContext context, WidgetRef ref) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.alarm_outlined,
-            size: 64,
-            color: Colors.white.withOpacity(0.3),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No alarms yet',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.5),
-              fontSize: 16,
+      child: PixelContainer(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              color: PixelPalette.grayDim,
+              child: const Icon(Icons.alarm_outlined, size: 32, color: PixelPalette.grayMedium),
             ),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () => _showAddDialog(context, ref),
-            icon: const Icon(Icons.add),
-            label: const Text('Add Alarm'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00FF00),
-              foregroundColor: Colors.black,
+            const SizedBox(height: 16),
+            const Text(
+              'NO ALARMS YET',
+              style: TextStyle(
+                color: PixelPalette.grayMedium,
+                fontSize: 12,
+                letterSpacing: 1,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 24),
+            PixelButton(
+              label: 'ADD ALARM',
+              onTap: () => _showAddDialog(context, ref),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -109,74 +127,72 @@ class AlarmScreen extends ConsumerWidget {
   }
 
   Widget _buildAlarmCard(BuildContext context, WidgetRef ref, Alarm alarm) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF2A2A2A),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: alarm.isEnabled
-              ? const Color(0xFF00FF00).withOpacity(0.3)
-              : Colors.white.withOpacity(0.1),
-          width: 1,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: PixelContainer(
+        borderColor: alarm.isEnabled ? PixelPalette.amberMedium : PixelPalette.grayDim,
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            // 时间
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    alarm.timeString,
+                    style: TextStyle(
+                      color: alarm.isEnabled ? PixelPalette.amberBright : PixelPalette.grayMedium,
+                      fontSize: 40,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    alarm.name.toUpperCase(),
+                    style: TextStyle(
+                      color: alarm.isEnabled ? PixelPalette.grayBright : PixelPalette.grayDim,
+                      fontSize: 11,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  Text(
+                    alarm.repeatString.toUpperCase(),
+                    style: TextStyle(
+                      color: alarm.isEnabled ? PixelPalette.amberDim : PixelPalette.grayDim,
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 开关
+            PixelSwitch(
+              value: alarm.isEnabled,
+              onChanged: (_) {
+                ref.read(alarmProvider.notifier).toggleAlarm(alarm.id);
+              },
+            ),
+            const SizedBox(width: 12),
+            // 删除
+            GestureDetector(
+              onTap: () {
+                ref.read(alarmProvider.notifier).removeAlarm(alarm.id);
+              },
+              child: Container(
+                width: 32,
+                height: 32,
+                color: PixelPalette.dim(PixelPalette.accentRed, 0.3),
+                child: const Icon(
+                  Icons.delete_outline,
+                  color: PixelPalette.accentRed,
+                  size: 18,
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
-      child: Row(
-        children: [
-          // 时间
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  alarm.timeString,
-                  style: TextStyle(
-                    color: alarm.isEnabled ? Colors.white : Colors.white54,
-                    fontSize: 36,
-                    fontWeight: FontWeight.w300,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  alarm.name,
-                  style: TextStyle(
-                    color: alarm.isEnabled ? Colors.white70 : Colors.white38,
-                    fontSize: 14,
-                  ),
-                ),
-                Text(
-                  alarm.repeatString,
-                  style: TextStyle(
-                    color: alarm.isEnabled
-                        ? const Color(0xFF00FF00).withOpacity(0.7)
-                        : Colors.white24,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 开关
-          Switch(
-            value: alarm.isEnabled,
-            onChanged: (_) {
-              ref.read(alarmProvider.notifier).toggleAlarm(alarm.id);
-            },
-            activeColor: const Color(0xFF00FF00),
-          ),
-          // 删除
-          IconButton(
-            icon: Icon(
-              Icons.delete_outline,
-              color: Colors.white.withOpacity(0.5),
-            ),
-            onPressed: () {
-              ref.read(alarmProvider.notifier).removeAlarm(alarm.id);
-            },
-          ),
-        ],
       ),
     );
   }
@@ -190,154 +206,207 @@ class AlarmScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          backgroundColor: const Color(0xFF2A2A2A),
-          title: const Text('Add Alarm', style: TextStyle(color: Colors.white)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // 时间选择
-                GestureDetector(
-                  onTap: () async {
-                    final time = await showTimePicker(
-                      context: context,
-                      initialTime: selectedTime,
-                    );
-                    if (time != null) {
-                      setState(() => selectedTime = time);
-                    }
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Text(
-                      '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 48,
-                        fontWeight: FontWeight.w300,
-                        fontFamily: 'monospace',
+        builder: (context, setState) => Dialog(
+          backgroundColor: PixelPalette.grayDark,
+          shape: const RoundedRectangleBorder(),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              border: Border.all(color: PixelPalette.amberMedium, width: 2),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'ADD ALARM',
+                    style: TextStyle(
+                      color: PixelPalette.amberBright,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  // 时间选择
+                  GestureDetector(
+                    onTap: () async {
+                      final time = await showTimePicker(
+                        context: context,
+                        initialTime: selectedTime,
+                      );
+                      if (time != null) {
+                        setState(() => selectedTime = time);
+                      }
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        color: PixelPalette.grayDark,
+                        border: Border.all(color: PixelPalette.amberDark, width: 2),
+                      ),
+                      child: Center(
+                        child: Text(
+                          '${selectedTime.hour.toString().padLeft(2, '0')}:${selectedTime.minute.toString().padLeft(2, '0')}',
+                          style: const TextStyle(
+                            color: PixelPalette.amberBright,
+                            fontSize: 48,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 4,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                // 名称
-                TextField(
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Name',
-                    labelStyle: TextStyle(color: Colors.white70),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.white24),
-                    ),
-                  ),
-                  controller: TextEditingController(text: name),
-                  onChanged: (value) => name = value,
-                ),
-                const SizedBox(height: 16),
-                // 重复选项
-                DropdownButtonFormField<AlarmRepeat>(
-                  value: repeat,
-                  dropdownColor: const Color(0xFF3A3A3A),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Repeat',
-                    labelStyle: TextStyle(color: Colors.white70),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.white24),
-                    ),
-                  ),
-                  items: AlarmRepeat.values.map((r) {
-                    String label;
-                    switch (r) {
-                      case AlarmRepeat.once:
-                        label = 'Once';
-                        break;
-                      case AlarmRepeat.daily:
-                        label = 'Daily';
-                        break;
-                      case AlarmRepeat.weekdays:
-                        label = 'Weekdays';
-                        break;
-                      case AlarmRepeat.weekends:
-                        label = 'Weekends';
-                        break;
-                      case AlarmRepeat.custom:
-                        label = 'Custom';
-                        break;
-                    }
-                    return DropdownMenuItem(value: r, child: Text(label));
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) setState(() => repeat = value);
-                  },
-                ),
-                // 自定义天数选择
-                if (repeat == AlarmRepeat.custom) ...[
                   const SizedBox(height: 16),
+                  // 名称
+                  TextField(
+                    style: const TextStyle(color: PixelPalette.grayBright),
+                    decoration: const InputDecoration(
+                      labelText: 'NAME',
+                      labelStyle: TextStyle(color: PixelPalette.grayMedium, fontSize: 10, letterSpacing: 1),
+                      enabledBorder: UnderlineInputBorder(
+                        borderSide: BorderSide(color: PixelPalette.grayDim),
+                      ),
+                      focusedBorder: UnderlineInputBorder(
+                        borderSide: BorderSide(color: PixelPalette.amberMedium),
+                      ),
+                    ),
+                    controller: TextEditingController(text: name),
+                    onChanged: (value) => name = value,
+                  ),
+                  const SizedBox(height: 16),
+                  // 重复选项
+                  const Text(
+                    'REPEAT',
+                    style: TextStyle(color: PixelPalette.grayMedium, fontSize: 10, letterSpacing: 1),
+                  ),
+                  const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
-                    children: List.generate(7, (index) {
-                      final day = index + 1;
-                      final dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-                      final isSelected = customDays.contains(day);
+                    runSpacing: 8,
+                    children: AlarmRepeat.values.map((r) {
+                      String label;
+                      switch (r) {
+                        case AlarmRepeat.once:
+                          label = 'ONCE';
+                          break;
+                        case AlarmRepeat.daily:
+                          label = 'DAILY';
+                          break;
+                        case AlarmRepeat.weekdays:
+                          label = 'WEEKDAYS';
+                          break;
+                        case AlarmRepeat.weekends:
+                          label = 'WEEKENDS';
+                          break;
+                        case AlarmRepeat.custom:
+                          label = 'CUSTOM';
+                          break;
+                      }
+                      final isSelected = r == repeat;
                       return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            if (isSelected) {
-                              customDays.remove(day);
-                            } else {
-                              customDays.add(day);
-                            }
-                          });
-                        },
+                        onTap: () => setState(() => repeat = r),
                         child: Container(
-                          width: 36,
-                          height: 36,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isSelected
-                                ? const Color(0xFF00FF00)
-                                : Colors.white.withOpacity(0.1),
+                            color: isSelected ? PixelPalette.dim(PixelPalette.amberBright, 0.2) : PixelPalette.grayDark,
+                            border: Border.all(
+                              color: isSelected ? PixelPalette.amberMedium : PixelPalette.grayDim,
+                              width: 1,
+                            ),
                           ),
-                          alignment: Alignment.center,
                           child: Text(
-                            dayNames[index],
+                            label,
                             style: TextStyle(
-                              color: isSelected ? Colors.black : Colors.white,
+                              color: isSelected ? PixelPalette.amberBright : PixelPalette.grayMedium,
+                              fontSize: 10,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
                       );
-                    }),
+                    }).toList(),
+                  ),
+                  // 自定义天数选择
+                  if (repeat == AlarmRepeat.custom) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: List.generate(7, (index) {
+                        final day = index + 1;
+                        final dayNames = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+                        final isSelected = customDays.contains(day);
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              if (isSelected) {
+                                customDays.remove(day);
+                              } else {
+                                customDays.add(day);
+                              }
+                            });
+                          },
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: isSelected ? PixelPalette.amberBright : PixelPalette.grayDim,
+                              border: Border.all(
+                                color: isSelected ? PixelPalette.amberBright : PixelPalette.grayDim,
+                                width: 2,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              dayNames[index],
+                              style: TextStyle(
+                                color: isSelected ? PixelPalette.background : PixelPalette.grayMedium,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      PixelButton(
+                        label: 'CANCEL',
+                        onTap: () => Navigator.pop(context),
+                        isSmall: true,
+                        color: PixelPalette.grayMedium,
+                      ),
+                      const SizedBox(width: 12),
+                      PixelButton(
+                        label: 'ADD',
+                        onTap: () {
+                          ref.read(alarmProvider.notifier).addAlarm(
+                            Alarm(
+                              id: DateTime.now().millisecondsSinceEpoch.toString(),
+                              name: name,
+                              hour: selectedTime.hour,
+                              minute: selectedTime.minute,
+                              repeat: repeat,
+                              customDays: customDays,
+                            ),
+                          );
+                          Navigator.pop(context);
+                        },
+                        isSmall: true,
+                      ),
+                    ],
                   ),
                 ],
-              ],
+              ),
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                ref.read(alarmProvider.notifier).addAlarm(
-                  Alarm(
-                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                    name: name,
-                    hour: selectedTime.hour,
-                    minute: selectedTime.minute,
-                    repeat: repeat,
-                    customDays: customDays,
-                  ),
-                );
-                Navigator.pop(context);
-              },
-              child: const Text('Add'),
-            ),
-          ],
         ),
       ),
     );

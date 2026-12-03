@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/providers/app_state.dart';
+import 'package:pixel_things/providers/module_provider.dart';
 import 'package:pixel_things/providers/settings_provider.dart';
+import 'package:pixel_things/core/models/display_module.dart';
 import 'package:pixel_things/widgets/pixel_canvas.dart';
 import 'package:pixel_things/widgets/pixel_cat_view.dart';
 import 'package:pixel_things/screens/settings_screen.dart';
@@ -15,14 +17,19 @@ import 'package:pixel_things/platform/mobile/keep_screen_on.dart';
 import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
-  const MainScreen({super.key});
+  /// Plugin ID to activate on startup (from random startup mode selection).
+  /// If null, displays clock-only mode.
+  final String? initialPluginId;
+
+  const MainScreen({super.key, this.initialPluginId});
 
   @override
   ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends ConsumerState<MainScreen> {
+class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   bool _showSettings = false;
+  bool _hasAppliedInitialPlugin = false;
   bool _mobileKeptOn = false;
   bool _screensaverIdle = false;
   StreamSubscription<ScreensaverState>? _screensaverSub;
@@ -30,13 +37,64 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _screensaverSub = ScreensaverHandler.instance.stateStream.listen((state) {
       _screensaverIdle = state == ScreensaverState.active;
       _pushKeptOn();
     });
+    _initPlatform();
     _initCat();
   }
 
+  @override
+  void dispose() {
+    _screensaverSub?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    if (PlatformUtils.isMobile) {
+      KeepScreenOn.disableAodMode();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (PlatformUtils.isMobile) {
+      _handleAppLifecycleChange(state);
+    }
+  }
+
+  void _handleAppLifecycleChange(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        // App returned to foreground - re-enable AOD mode
+        KeepScreenOn.initializeAodMode();
+        break;
+      case AppLifecycleState.paused:
+      case AppLifecycleState.inactive:
+        // App going to background - disable AOD to prevent battery drain
+        // iOS limitation: screen-on only works while app is in foreground
+        KeepScreenOn.disableAodMode();
+        break;
+      default:
+        break;
+    }
+  }
+
+  Future<void> _initPlatform() async {
+    // Apply initial plugin from random startup mode selection
+    if (widget.initialPluginId != null && !_hasAppliedInitialPlugin) {
+      _hasAppliedInitialPlugin = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final appState = ref.read(appStateProvider);
+        appState.activatePlugin(widget.initialPluginId!);
+      });
+    }
+  }
+
+  /// Reads the existing wake lock and screensaver state. Does not enable
+  /// or disable keep-screen-on. A later keep-on change goes through
+  /// setScreenKeptOn, which leaves an in-progress startup walk running.
   Future<void> _initCat() async {
     await ref.read(settingsProvider.notifier).initialize();
     if (!mounted) return;
@@ -59,14 +117,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }
 
   @override
-  void dispose() {
-    _screensaverSub?.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final appState = ref.watch(appStateProvider);
+    final moduleSettings = ref.watch(moduleProvider);
+    _syncModules(appState, moduleSettings);
 
     return Scaffold(
       backgroundColor: PixelColors.background,
@@ -86,6 +140,25 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         },
       ),
     );
+  }
+
+  void _syncModules(AppState appState, ModuleSettings moduleSettings) {
+    final renders = <ModuleType, ModuleRenderData>{};
+    final cached = ref.read(moduleProvider.notifier).cachedData;
+    for (final module in moduleSettings.enabledModules) {
+      final data = cached[module.type];
+      if (data == null) continue;
+      renders[module.type] = ModuleRenderData(
+        text: data.displayText,
+        isError: data.isError,
+        isPlaceholder: data.isPlaceholder,
+      );
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      appState.syncEnabledModules(moduleSettings.enabledModules, renders);
+    });
   }
 
   void _updateMatrixSize(BoxConstraints constraints, AppState appState) {

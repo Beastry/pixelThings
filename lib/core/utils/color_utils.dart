@@ -1,14 +1,18 @@
 import 'dart:ui';
 
 class PixelColors {
-  static const Color background = Color(0xFF000000);
-  static const Color pixelOff = Color(0xFF111111);
-  static const Color timeColor = Color(0xFF00FF00);
-  static const Color dateColor = Color(0xFF00AAFF);
-  static const Color weekActive = Color(0xFFFFFFFF);
-  static const Color weekInactive = Color(0xFF333333);
-  static const Color colonColor = Color(0xFF00FF00);
-  static const Color secondsColor = Color(0xFF00CC00);
+  static const Color background = Color(0xFF0A0A08);
+  static const Color pixelOff = Color(0xFF1A1812);
+  static const Color timeColor = Color(0xFFFFAA00);  // Retro Amber default
+  static const Color dateColor = Color(0xFFCC8800);
+  static const Color weekActive = Color(0xFFFFAA00);
+  static const Color weekInactive = Color(0xFF442D00);
+  static const Color colonColor = Color(0xFFFFAA00);
+  static const Color secondsColor = Color(0xFFCC8800);
+  // Module states stay distinct and stay inside the limited LCD palette.
+  static const Color infoColor = Color(0xFF0088AA);
+  static const Color errorColor = Color(0xFFCC3300);
+  static const Color placeholderColor = Color(0xFF666666);
 
   static const List<Color> fireColors = [
     Color(0xFF000000),

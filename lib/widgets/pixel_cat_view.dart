@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pixel_things/core/sprites/cat_animation_state.dart';
 import 'package:pixel_things/core/sprites/pixel_cat.dart';
+import 'package:pixel_things/core/theme/pixel_palette.dart';
 
 class PixelCatView extends StatelessWidget {
   final CatPose pose;
@@ -49,7 +50,7 @@ class PixelCatStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     const pixelSize = 3;
     return ColoredBox(
-      color: const Color(0xFF000000),
+      color: PixelPalette.background,
       child: SizedBox(
         height: PixelCat.spriteHeight * pixelSize + 4,
         width: double.infinity,
