@@ -9,6 +9,7 @@ import 'package:pixel_things/core/models/display_module.dart';
 import 'package:pixel_things/core/fonts/pixel_font.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
 import 'package:pixel_things/core/utils/date_utils.dart';
+import 'package:pixel_things/core/sprites/cat_animation_state.dart';
 import 'package:pixel_things/plugins/plugin_manager.dart';
 import 'package:pixel_things/plugins/plugin_interface.dart';
 export 'package:pixel_things/plugins/plugin_manager.dart' show BlendMode;
@@ -50,6 +51,14 @@ class AppState extends ChangeNotifier {
   int _moduleCycleTimer = 0;
   static const int _moduleCycleDuration = 3000;
   final Map<ModuleType, ModuleRenderData> _moduleRender = {};
+
+  // Pixel cat state. This is a placeholder character, not a product mascot.
+  final CatAnimationState _catState = CatAnimationState();
+  bool _showCatDecoration = true;
+  bool _showCatLoading = true;
+  bool _showCatIdle = true;
+  bool _isScreenKeptOn = false;
+  bool _loadingAnimationStarted = false;
 
   AppState() {
     _matrix = PixelMatrix(width: _matrixWidth, height: _matrixHeight);
@@ -113,6 +122,13 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  // Cat state getters
+  CatAnimationState get catState => _catState;
+  bool get showCatDecoration => _showCatDecoration;
+  bool get showCatLoading => _showCatLoading;
+  bool get showCatIdle => _showCatIdle;
+  bool get isScreenKeptOn => _isScreenKeptOn;
+
   void setDateDisplaySettings({
     DateDisplayMode? mode,
     DateFormat? format,
@@ -124,6 +140,74 @@ class AppState extends ChangeNotifier {
     if (showWeekday != null) _showWeekday = showWeekday;
     if (alternateSeconds != null) _dateAlternateSeconds = alternateSeconds;
     notifyListeners();
+  }
+
+  void setCatSettings({
+    bool? showDecoration,
+    bool? showLoading,
+    bool? showIdle,
+  }) {
+    if (showDecoration != null) _showCatDecoration = showDecoration;
+    if (showLoading != null) _showCatLoading = showLoading;
+    if (showIdle != null) _showCatIdle = showIdle;
+    _applyResolvedMode();
+    notifyListeners();
+  }
+
+  /// Records keep-screen-on / screensaver idle from the existing platform
+  /// hooks. Does not enable or disable the wake lock.
+  void setScreenKeptOn(bool keptOn) {
+    _isScreenKeptOn = keptOn;
+    _syncCatMode();
+    notifyListeners();
+  }
+
+  void startCatLoading() {
+    if (!_showCatLoading || _loadingAnimationStarted) return;
+    _loadingAnimationStarted = true;
+    _catState.startLoading();
+    notifyListeners();
+  }
+
+  bool get catStripVisible {
+    switch (_catState.mode) {
+      case CatAnimationMode.loading:
+        return _showCatLoading;
+      case CatAnimationMode.idle:
+        return _showCatIdle;
+      case CatAnimationMode.decoration:
+        return _showCatDecoration;
+      case CatAnimationMode.none:
+        return false;
+    }
+  }
+
+  void _syncCatMode() {
+    _applyResolvedMode();
+  }
+
+  void _applyResolvedMode() {
+    final next = resolveCatMode(
+      current: _catState.mode,
+      showDecoration: _showCatDecoration,
+      showLoading: _showCatLoading,
+      showIdle: _showCatIdle,
+      screenKeptOn: _isScreenKeptOn,
+    );
+    if (next == _catState.mode) return;
+    switch (next) {
+      case CatAnimationMode.loading:
+        break;
+      case CatAnimationMode.idle:
+        _catState.startIdle();
+        break;
+      case CatAnimationMode.decoration:
+        _catState.setDecoration();
+        break;
+      case CatAnimationMode.none:
+        _catState.stop();
+        break;
+    }
   }
 
   void updateMatrixSize(int width, int height) {
@@ -218,6 +302,13 @@ class AppState extends ChangeNotifier {
   void _updateDisplay(int deltaTime) {
     _matrix.clear();
 
+    _catState.update(deltaTime);
+
+    if (_catState.loadingComplete) {
+      _catState.loadingComplete = false;
+      _syncCatMode();
+    }
+
     switch (_displayState.mode) {
       case DisplayMode.clockOnly:
         _renderClockOnly();
@@ -229,6 +320,7 @@ class AppState extends ChangeNotifier {
         _renderEffectWithClock(deltaTime);
         break;
     }
+
   }
 
   void _renderClockOnly() {

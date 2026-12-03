@@ -5,7 +5,9 @@ import 'package:pixel_things/providers/app_state.dart';
 import 'package:pixel_things/providers/settings_provider.dart';
 import 'package:pixel_things/core/models/app_theme.dart';
 import 'package:pixel_things/core/theme/pixel_palette.dart';
+import 'package:pixel_things/core/sprites/pixel_cat.dart';
 import 'package:pixel_things/widgets/pixel_ui_components.dart';
+import 'package:pixel_things/widgets/pixel_cat_view.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
 import 'package:pixel_things/platform/settings_backup.dart';
 import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
@@ -67,6 +69,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const PixelSectionHeader(title: 'Display Modules'),
                     const SizedBox(height: 8),
                     _buildModulesButton(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Pixel cat'),
+                    const SizedBox(height: 8),
+                    _buildCatSettings(),
                     const SizedBox(height: 20),
                     const PixelSectionHeader(title: 'Tools'),
                     const SizedBox(height: 8),
@@ -326,6 +332,71 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCatSettings() {
+    final settings = ref.watch(settingsProvider);
+    final settingsNotifier = ref.read(settingsProvider.notifier);
+    final appState = ref.read(appStateProvider);
+
+    return PixelContainer(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'PLACEHOLDER PIXEL CAT',
+              style: TextStyle(
+                color: PixelPalette.grayMedium,
+                fontSize: 11,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _CatPosePreview(pose: CatPose.standing, label: 'STANDING'),
+              _CatPosePreview(pose: CatPose.sitting, label: 'SITTING'),
+              _CatPosePreview(pose: CatPose.sleeping, label: 'SLEEPING'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _PixelSettingsSwitch(
+            title: 'SHOW BELOW THE TIME',
+            subtitle: 'Sitting pixel cat under the clock',
+            value: settings.showCatDecoration,
+            onChanged: (value) {
+              settingsNotifier.setShowCatDecoration(value);
+              appState.setCatSettings(showDecoration: value);
+            },
+          ),
+          const SizedBox(height: 12),
+          _PixelSettingsSwitch(
+            title: 'SHOW LOADING ANIMATION',
+            subtitle: 'Walking cat on startup',
+            value: settings.showCatLoading,
+            onChanged: (value) {
+              settingsNotifier.setShowCatLoading(value);
+              appState.setCatSettings(showLoading: value);
+              if (value) appState.startCatLoading();
+            },
+          ),
+          const SizedBox(height: 12),
+          _PixelSettingsSwitch(
+            title: 'SHOW IDLE CAT',
+            subtitle: 'Sleeping cat when the screen is kept on',
+            value: settings.showCatIdle,
+            onChanged: (value) {
+              settingsNotifier.setShowCatIdle(value);
+              appState.setCatSettings(showIdle: value);
+            },
+          ),
+        ],
       ),
     );
   }
@@ -753,6 +824,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         )).toList(),
       ),
+    );
+  }
+}
+
+class _CatPosePreview extends StatelessWidget {
+  final CatPose pose;
+  final String label;
+
+  const _CatPosePreview({required this.pose, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ColoredBox(
+          color: PixelPalette.background,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: PixelCatView(pose: pose, pixelSize: 3),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            color: PixelPalette.grayMedium,
+            fontSize: 10,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ],
     );
   }
 }
