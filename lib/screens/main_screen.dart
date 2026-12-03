@@ -8,27 +8,72 @@ import 'package:pixel_things/widgets/pixel_canvas.dart';
 import 'package:pixel_things/screens/settings_screen.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
+import 'package:pixel_things/platform/mobile/keep_screen_on.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
-  const MainScreen({super.key});
+  /// Plugin ID to activate on startup (from random startup mode selection).
+  /// If null, displays clock-only mode.
+  final String? initialPluginId;
+
+  const MainScreen({super.key, this.initialPluginId});
 
   @override
   ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends ConsumerState<MainScreen> {
+class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   bool _showSettings = false;
+  bool _hasAppliedInitialPlugin = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initPlatform();
   }
 
-  Future<void> _initPlatform() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     if (PlatformUtils.isMobile) {
-      // Keep screen on for mobile
-      // wakelock_plus will be used here
+      KeepScreenOn.disableAodMode();
+    }
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (PlatformUtils.isMobile) {
+      _handleAppLifecycleChange(state);
+    }
+  }
+
+  void _handleAppLifecycleChange(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        // App returned to foreground - re-enable AOD mode
+        KeepScreenOn.initializeAodMode();
+        break;
+      case AppLifecycleState.paused:
+      case AppLifecycleState.inactive:
+        // App going to background - disable AOD to prevent battery drain
+        // iOS limitation: screen-on only works while app is in foreground
+        KeepScreenOn.disableAodMode();
+        break;
+      default:
+        break;
+    }
+  }
+
+  Future<void> _initPlatform() async {
+    // Apply initial plugin from random startup mode selection
+    if (widget.initialPluginId != null && !_hasAppliedInitialPlugin) {
+      _hasAppliedInitialPlugin = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final appState = ref.read(appStateProvider);
+        appState.activatePlugin(widget.initialPluginId!);
+      });
     }
   }
 
