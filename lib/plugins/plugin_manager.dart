@@ -145,7 +145,7 @@ class PluginManager {
     final tempMatrices = <PixelMatrix>[];
     
     for (final id in _activePluginIds) {
-      final tempMatrix = PixelMatrix(matrix.width, matrix.height);
+      final tempMatrix = PixelMatrix(width: matrix.width, height: matrix.height);
       _plugins[id]?.update(tempMatrix, deltaTime);
       tempMatrices.add(tempMatrix);
     }
