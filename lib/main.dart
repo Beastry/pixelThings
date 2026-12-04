@@ -41,8 +41,8 @@ Future<void> _initMobile() async {
   ]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   
-  // Initialize AOD-like mode: keeps screen on while charging,
-  // restores normal auto-sleep when unplugged
+  // Charging keep-on fallback, not system AOD. The clock and settings
+  // read KeepScreenOn.statusListenable so the mode is visible.
   await KeepScreenOn.initializeAodMode();
 }
 

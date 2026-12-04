@@ -4,51 +4,72 @@ import 'package:flutter/foundation.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
 import 'package:pixel_things/platform/battery_service.dart';
+import 'package:pixel_things/platform/mobile/aod_fallback_info.dart';
 
-/// AOD (Always On Display) mode status for the app.
-enum AodStatus {
-  /// Screen is kept on because device is charging
-  chargingKeepOn,
-  /// Screen is kept on manually (user/app requested)
-  manualKeepOn,
-  /// Normal auto-sleep behavior restored
-  normalAutoSleep,
-  /// Platform doesn't support AOD features
-  unsupported,
-}
-
-/// Manages screen wake lock with AOD-like behavior.
-/// 
-/// On Android/iOS mobile platforms:
-/// - Keeps screen on while charging (simulating AOD behavior)
-/// - Restores normal auto-sleep when unplugged
-/// - Logs state changes for debugging
-/// 
-/// Platform notes:
-/// - Android: Uses WakeLock. True system AOD requires device manufacturer
-///   support and is not accessible via standard Flutter APIs. This provides
-///   app-level screen-on while the app is in foreground.
-/// - iOS: Uses idleTimerDisabled. iOS has no system-level AOD API.
-///   Screen stays on while charging and app is in foreground.
-///   When app is backgrounded or screen locked, iOS will sleep normally.
+/// Keeps the screen on while charging, and tells the UI which fallback is active.
+///
+/// This is not system Always On Display. Third-party Android apps have no
+/// public system AOD API, and iOS has none. The observable behavior is:
+/// - Android and iOS: app-level keep-on while charging or full, and only
+///   while this app is in the foreground. Unplugging or leaving the app
+///   restores normal auto-sleep.
+/// - Desktop and other platforms: [AodStatus.unsupported]. No wake lock.
+///
+/// [statusListenable] is what the clock strip and settings card observe.
+/// [isEnabled] is unchanged so the pixel cat can keep reading the real
+/// wake lock and nothing else.
 class KeepScreenOn {
   static StreamSubscription<BatteryInfo>? _batterySubscription;
-  static AodStatus _currentStatus = AodStatus.normalAutoSleep;
+  static final ValueNotifier<AodStatus> _status =
+      ValueNotifier<AodStatus>(_initialStatus());
   static bool _aodModeEnabled = false;
   static bool _manualOverride = false;
 
-  /// Gets the current AOD status.
-  static AodStatus get currentStatus => _currentStatus;
+  /// Fires when the visible mode changes.
+  static ValueListenable<AodStatus> get statusListenable => _status;
 
-  /// Returns true if AOD mode is currently active.
+  /// Current fallback mode. Desktop starts as [AodStatus.unsupported]
+  /// even before [initializeAodMode] runs.
+  static AodStatus get currentStatus => _status.value;
+
+  /// Platform used to phrase the limits in the UI.
+  static AodPlatformKind get platformKind {
+    if (PlatformUtils.isAndroid) return AodPlatformKind.android;
+    if (PlatformUtils.isIOS) return AodPlatformKind.ios;
+    if (PlatformUtils.isDesktop) return AodPlatformKind.desktop;
+    return AodPlatformKind.other;
+  }
+
+  /// Snapshot the settings card and clock strip display.
+  static AodFallbackInfo get fallbackInfo => AodFallbackInfo(
+        status: currentStatus,
+        platform: platformKind,
+      );
+
+  /// True after [initializeAodMode] on a phone, until [disableAodMode].
   static bool get isAodModeActive => _aodModeEnabled;
+
+  static AodStatus _initialStatus() {
+    if (!PlatformUtils.isMobile) return AodStatus.unsupported;
+    return AodStatus.normalAutoSleep;
+  }
+
+  static void _setStatus(AodStatus status) {
+    if (_status.value == status) return;
+    _status.value = status;
+    final info = fallbackInfo;
+    debugPrint(
+      '[KeepScreenOn] Visible mode: ${info.modeLabel}. '
+      'System AOD: ${info.systemAodHeadline}.',
+    );
+  }
 
   /// Enables screen wake lock (manual mode, ignores charging state).
   static Future<void> enable() async {
     if (PlatformUtils.isMobile) {
       await WakelockPlus.enable();
       _manualOverride = true;
-      _currentStatus = AodStatus.manualKeepOn;
+      _setStatus(AodStatus.manualKeepOn);
       debugPrint('[KeepScreenOn] Manual screen-on enabled');
     }
   }
@@ -58,12 +79,14 @@ class KeepScreenOn {
     if (PlatformUtils.isMobile) {
       await WakelockPlus.disable();
       _manualOverride = false;
-      _currentStatus = AodStatus.normalAutoSleep;
+      _setStatus(AodStatus.normalAutoSleep);
       debugPrint('[KeepScreenOn] Screen-on disabled, normal auto-sleep restored');
     }
   }
 
   /// Checks if screen wake lock is currently enabled.
+  ///
+  /// The pixel cat reads this and only this. Desktop returns false.
   static Future<bool> isEnabled() async {
     if (PlatformUtils.isMobile) {
       return await WakelockPlus.enabled;
@@ -71,41 +94,43 @@ class KeepScreenOn {
     return false;
   }
 
-  /// Initializes AOD-like mode that keeps screen on while charging.
-  /// 
-  /// When enabled:
-  /// - Screen stays on while device is charging or battery is full
+  /// Starts the charging keep-on fallback.
+  ///
+  /// When enabled on Android or iOS:
+  /// - Screen stays on while the device is charging or the battery is full
   /// - Screen returns to normal auto-sleep when unplugged
-  /// 
-  /// Platform behavior:
-  /// - Android: Keeps screen on via WakeLock while charging. No true system
-  ///   AOD (requires OEM support). Falls back to charging-only keep-on.
-  /// - iOS: Keeps screen on via idleTimerDisabled while charging. iOS has
-  ///   no system AOD API. Screen-on only works while app is in foreground.
-  ///   When backgrounded or locked, iOS manages sleep normally.
+  ///
+  /// The app does not call a system AOD API. On desktop this records
+  /// [AodStatus.unsupported] and does not take a wake lock.
   static Future<void> initializeAodMode() async {
     if (!PlatformUtils.isMobile) {
-      _currentStatus = AodStatus.unsupported;
-      debugPrint('[KeepScreenOn] AOD mode not supported on this platform');
+      _aodModeEnabled = false;
+      _setStatus(AodStatus.unsupported);
+      debugPrint(
+        '[KeepScreenOn] Keep-on is unsupported on this platform. '
+        'System AOD is not available.',
+      );
       return;
     }
 
     _aodModeEnabled = true;
     debugPrint('═══════════════════════════════════════════════════════');
-    debugPrint('🔋 AOD Mode Initialized');
+    debugPrint('🔋 Charging keep-on fallback initialized');
     debugPrint('   Platform: ${Platform.isAndroid ? "Android" : "iOS"}');
+    debugPrint('   System AOD: not available in this app.');
     if (Platform.isAndroid) {
-      debugPrint('   Note: True system AOD requires device OEM support.');
-      debugPrint('         Using app-level screen-on while charging.');
+      debugPrint('   There is no public system AOD API for third-party apps.');
+      debugPrint('   Using an app wake lock while charging, in the foreground.');
     } else if (Platform.isIOS) {
-      debugPrint('   Note: iOS has no system AOD API.');
-      debugPrint('         Screen-on works only while app is in foreground.');
+      debugPrint('   iOS has no system AOD API.');
+      debugPrint('   Charging or full only, and only while this app is open.');
+      debugPrint('   Locking the screen or leaving the app lets iOS sleep.');
     }
     debugPrint('═══════════════════════════════════════════════════════');
 
     // Initialize battery service and listen for changes
     await BatteryService.instance.initialize();
-    
+
     // Apply initial state based on current battery status
     await _updateScreenStateFromBattery(BatteryService.instance.currentInfo);
 
@@ -120,25 +145,26 @@ class KeepScreenOn {
   static Future<void> _updateScreenStateFromBattery(BatteryInfo info) async {
     if (!_aodModeEnabled || _manualOverride) return;
 
-    final isCharging = info.status == BatteryStatus.charging || 
-                       info.status == BatteryStatus.full;
+    final next = aodStatusForBattery(info.status);
 
-    if (isCharging) {
+    if (next == AodStatus.chargingKeepOn) {
       await WakelockPlus.enable();
-      _currentStatus = AodStatus.chargingKeepOn;
-      debugPrint('[KeepScreenOn] Charging detected - screen kept on (AOD mode)');
+      _setStatus(AodStatus.chargingKeepOn);
+      debugPrint('[KeepScreenOn] Charging detected - charging keep-on');
       debugPrint('   Battery: ${info.level}% | Status: ${info.status.name}');
+      debugPrint('   System AOD: not available. App wake lock only.');
     } else {
       await WakelockPlus.disable();
-      _currentStatus = AodStatus.normalAutoSleep;
+      _setStatus(AodStatus.normalAutoSleep);
       debugPrint('[KeepScreenOn] Not charging - normal auto-sleep restored');
       debugPrint('   Battery: ${info.level}% | Status: ${info.status.name}');
     }
   }
 
-  /// Disables AOD mode and restores normal auto-sleep behavior.
-  /// Call this when leaving the clock scene or when the app is backgrounded
-  /// to prevent unexpected battery drain.
+  /// Disables the charging fallback and restores normal auto-sleep.
+  ///
+  /// Called when leaving the clock scene or when the app is backgrounded
+  /// so keep-on does not continue out of the foreground.
   static Future<void> disableAodMode() async {
     if (!_aodModeEnabled) return;
 
@@ -148,10 +174,10 @@ class KeepScreenOn {
 
     if (!_manualOverride) {
       await WakelockPlus.disable();
-      _currentStatus = AodStatus.normalAutoSleep;
+      _setStatus(AodStatus.normalAutoSleep);
     }
 
-    debugPrint('[KeepScreenOn] AOD mode disabled, normal auto-sleep restored');
+    debugPrint('[KeepScreenOn] Charging keep-on disabled, normal auto-sleep restored');
   }
 
   /// Cleans up resources. Call this when the app is disposed.

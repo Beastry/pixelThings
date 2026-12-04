@@ -8,6 +8,7 @@ import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/core/sprites/pixel_cat.dart';
 import 'package:pixel_things/widgets/pixel_ui_components.dart';
 import 'package:pixel_things/widgets/pixel_cat_view.dart';
+import 'package:pixel_things/widgets/aod_fallback_view.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
 import 'package:pixel_things/platform/settings_backup.dart';
 import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
@@ -73,6 +74,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const PixelSectionHeader(title: 'Pixel cat'),
                     const SizedBox(height: 8),
                     _buildCatSettings(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Screen'),
+                    const SizedBox(height: 8),
+                    const AodFallbackView(),
                     const SizedBox(height: 20),
                     const PixelSectionHeader(title: 'Tools'),
                     const SizedBox(height: 8),
