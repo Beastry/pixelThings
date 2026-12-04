@@ -20,10 +20,11 @@ class WindowHandler with WindowListener {
   WindowMode get currentMode => _currentMode;
 
   bool _initialized = false;
-  
-  void Function()? onWindowClose;
-  void Function()? onWindowFocus;
-  void Function()? onWindowBlur;
+
+  // Stored separately from the WindowListener methods of the same names.
+  void Function()? _onClose;
+  void Function()? _onFocus;
+  void Function()? _onBlur;
 
   Future<void> initialize({
     String title = 'Pixel Things',
@@ -36,9 +37,9 @@ class WindowHandler with WindowListener {
   }) async {
     if (!PlatformUtils.isDesktop || _initialized) return;
 
-    onWindowClose = onClose;
-    onWindowFocus = onFocus;
-    onWindowBlur = onBlur;
+    _onClose = onClose;
+    _onFocus = onFocus;
+    _onBlur = onBlur;
 
     await windowManager.ensureInitialized();
 
@@ -142,17 +143,17 @@ class WindowHandler with WindowListener {
 
   @override
   void onWindowClose() {
-    onWindowClose?.call();
+    _onClose?.call();
   }
 
   @override
   void onWindowFocus() {
-    onWindowFocus?.call();
+    _onFocus?.call();
   }
 
   @override
   void onWindowBlur() {
-    onWindowBlur?.call();
+    _onBlur?.call();
   }
 
   void dispose() {
