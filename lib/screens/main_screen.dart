@@ -15,6 +15,7 @@ import 'package:pixel_things/core/sprites/cat_animation_state.dart';
 import 'package:pixel_things/platform/platform_utils.dart';
 import 'package:pixel_things/platform/mobile/keep_screen_on.dart';
 import 'package:pixel_things/platform/desktop/screensaver_handler.dart';
+import 'package:pixel_things/widgets/aod_fallback_view.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
   /// Plugin ID to activate on startup (from random startup mode selection).
@@ -67,13 +68,14 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   void _handleAppLifecycleChange(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
-        // App returned to foreground - re-enable AOD mode
+        // Back in front: charging keep-on can run again. Not system AOD.
         KeepScreenOn.initializeAodMode();
         break;
       case AppLifecycleState.paused:
       case AppLifecycleState.inactive:
-        // App going to background - disable AOD to prevent battery drain
-        // iOS limitation: screen-on only works while app is in foreground
+        // Leave the foreground: drop keep-on so the system can sleep.
+        // iOS also sleeps when the screen locks. Android uses the same
+        // foreground-only rule because this app has no system AOD API.
         KeepScreenOn.disableAodMode();
         break;
       default:
@@ -221,6 +223,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                 ],
               ),
             ),
+            // Under the canvas, not over the time digits.
+            const AodFallbackView(compact: true),
             if (appState.catStripVisible)
               PixelCatStrip(
                 pose: appState.catState.currentPose,
