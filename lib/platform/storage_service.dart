@@ -9,6 +9,11 @@ class StorageService {
     _prefs = await SharedPreferences.getInstance();
   }
 
+  /// Drops the cached preferences handle so tests can install a new mock.
+  static void debugClearCache() {
+    _prefs = null;
+  }
+
   static Future<AppSettings> loadSettings() async {
     if (_prefs == null) await initialize();
 

@@ -180,6 +180,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   }
 
   Widget _buildMainContent(AppState appState) {
+    final pixelGap = ref.watch(settingsProvider).pixelGap;
     return KeyboardListener(
       focusNode: FocusNode()..requestFocus(),
       onKeyEvent: _handleKeyEvent,
@@ -194,7 +195,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                 children: [
                   PixelCanvas(
                     matrix: appState.matrix,
-                    pixelGap: 2.0,
+                    pixelGap: pixelGap,
                   ),
                   if (appState.activePluginName != null)
                     Positioned(

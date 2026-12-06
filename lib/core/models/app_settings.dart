@@ -52,7 +52,7 @@ class AppSettings {
 
   const AppSettings({
     this.matrixRows = 16,
-    this.pixelGap = 2.0,
+    this.pixelGap = 0,
     this.showSeconds = true,
     this.colonBlink = true,
     this.themeId = 'matrix_green',
@@ -155,7 +155,7 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     return AppSettings(
       matrixRows: json['matrixRows'] ?? 16,
-      pixelGap: (json['pixelGap'] ?? 2.0).toDouble(),
+      pixelGap: _pixelGapFromJson(json['pixelGap']),
       showSeconds: json['showSeconds'] ?? true,
       colonBlink: json['colonBlink'] ?? true,
       themeId: json['themeId'] ?? 'matrix_green',
@@ -184,4 +184,13 @@ class AppSettings {
   factory AppSettings.fromJsonString(String jsonString) {
     return AppSettings.fromJson(jsonDecode(jsonString));
   }
+}
+
+/// Older builds persisted the unused default gap of 2.0. The settings screen
+/// has no gap control, so that stored value is the old default and loads as 0.
+double _pixelGapFromJson(Object? value) {
+  if (value == null) return 0;
+  final gap = (value as num).toDouble();
+  if (gap == 2.0) return 0;
+  return gap;
 }

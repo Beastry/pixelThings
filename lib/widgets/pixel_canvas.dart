@@ -9,7 +9,7 @@ class PixelCanvas extends StatelessWidget {
   const PixelCanvas({
     super.key,
     required this.matrix,
-    this.pixelGap = 2.0,
+    this.pixelGap = 0,
   });
 
   @override
@@ -35,6 +35,10 @@ class _PixelCanvasPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (matrix.width <= 0 || matrix.height <= 0 || size.isEmpty) {
+      return;
+    }
+
     final pixelWidth = size.width / matrix.width;
     final pixelHeight = size.height / matrix.height;
     final pixelSize = pixelWidth < pixelHeight ? pixelWidth : pixelHeight;
@@ -44,7 +48,16 @@ class _PixelCanvasPainter extends CustomPainter {
     final offsetX = (size.width - totalWidth) / 2;
     final offsetY = (size.height - totalHeight) / 2;
 
-    final paint = Paint()..style = PaintingStyle.fill;
+    final paint = Paint()
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = false;
+
+    // A non-positive gap fills the cell so neighboring squares share an edge.
+    final gap = pixelGap > 0 ? pixelGap : 0.0;
+    final cell = pixelSize - gap * 2;
+    if (cell <= 0) {
+      return;
+    }
 
     for (var y = 0; y < matrix.height; y++) {
       for (var x = 0; x < matrix.width; x++) {
@@ -53,12 +66,16 @@ class _PixelCanvasPainter extends CustomPainter {
             ? PixelColors.pixelOff
             : color;
 
-        final centerX = offsetX + x * pixelSize + pixelSize / 2;
-        final centerY = offsetY + y * pixelSize + pixelSize / 2;
-        final radius = (pixelSize - pixelGap * 2) / 2;
-
         paint.color = displayColor;
-        canvas.drawCircle(Offset(centerX, centerY), radius, paint);
+        canvas.drawRect(
+          Rect.fromLTWH(
+            offsetX + x * pixelSize + gap,
+            offsetY + y * pixelSize + gap,
+            cell,
+            cell,
+          ),
+          paint,
+        );
       }
     }
   }
