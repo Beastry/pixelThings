@@ -21,11 +21,11 @@ class SavedPixelArt {
   String toShareCode() => encodePixelArt(this);
 }
 
-/// Session library. There is no remote gallery in this change.
+/// Session library. Community adopts are kept here for this app session.
 class PixelArtLibrary extends ChangeNotifier {
-  PixelArtLibrary._();
+  PixelArtLibrary();
 
-  static final instance = PixelArtLibrary._();
+  static final instance = PixelArtLibrary();
 
   final List<SavedPixelArt> items = [];
 

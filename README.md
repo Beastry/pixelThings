@@ -70,6 +70,10 @@ lib/
 - Double tap - Clock only mode
 - Long press - Open settings
 
+## Community catalog
+
+The pixel studio can still copy and adopt a `PX1` share code. It can also browse a catalog of other people's pixel art and adopt a piece into My Pixel Art. The catalog Worker is a separate Cloudflare project in `cloudflare/community/` (D1, not shared with other Workers). Sample works are bundled in the app so browsing works before that Worker is deployed. No production URL is configured. See `cloudflare/community/README.md` for tests and `wrangler deploy`.
+
 ## License
 
 MIT

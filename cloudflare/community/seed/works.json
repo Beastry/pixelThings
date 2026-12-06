@@ -1,0 +1,34 @@
+[
+  {
+    "id": "amber-sun",
+    "title": "AMBER SUN",
+    "authorLabel": "sample",
+    "width": 8,
+    "height": 8,
+    "pixels": "00033000003ee30003eeee3033eeee3333eeee3303eeee30003ee30000033000"
+  },
+  {
+    "id": "green-sprout",
+    "title": "GREEN SPROUT",
+    "authorLabel": "sample",
+    "width": 8,
+    "height": 8,
+    "pixels": "0007700000077000007777000007700000077000000ff00000ffff000ffffff0"
+  },
+  {
+    "id": "red-mark",
+    "title": "RED MARK",
+    "authorLabel": "sample",
+    "width": 8,
+    "height": 8,
+    "pixels": "0000000000888000088888800888888000888800000880000008800000000000"
+  },
+  {
+    "id": "wide-dusk",
+    "title": "WIDE DUSK",
+    "authorLabel": "sample",
+    "width": 16,
+    "height": 8,
+    "pixels": "000000000000000000000eee000000000000eeeeee00000000000eee00000000444444444444444466666666666666666666ff666666ff66ffffffffffffffff"
+  }
+]
