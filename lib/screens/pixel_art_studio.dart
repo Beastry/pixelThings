@@ -5,6 +5,7 @@ import 'package:pixel_things/core/pixel/pixel_art_library.dart';
 import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/widgets/pixel_ui_components.dart';
 import 'package:pixel_things/screens/community_screen.dart';
+import 'package:pixel_things/screens/pixel_cocreate_screen.dart';
 import 'package:pixel_things/screens/pixel_editor_screen.dart';
 import 'package:pixel_things/screens/pixel_import_screen.dart';
 
@@ -137,8 +138,8 @@ class PixelArtStudio extends ConsumerWidget {
             Expanded(child: _SourceCard(
               icon: Icons.groups,
               title: 'CO-CREATE',
-              description: 'Collaborate with others on shared art',
-              onTap: () => _showCoCreateInfo(context),
+              description: 'Live room on one shared grid',
+              onTap: () => _openCocreate(context),
               color: PixelPalette.amberMedium,
             )),
             const SizedBox(width: 12),
@@ -351,32 +352,16 @@ class PixelArtStudio extends ConsumerWidget {
     );
   }
   
-  void _showCoCreateInfo(BuildContext context) {
-    _showFeatureDialog(
-      context,
-      title: 'CO-CREATE',
-      icon: Icons.groups,
-      color: PixelPalette.amberMedium,
-      content: '''
-Collaborative pixel art creation:
-
-HOW IT WORKS
-• Multiple artists work on the same canvas
-• Everyone uses the same palette and grid
-• Changes are synced across participants
-
-COLLABORATION MODES:
-• Realtime: Draw together simultaneously
-• Relay: Take turns adding to the artwork
-
-GETTING STARTED:
-Create a co-creation session and share the link with collaborators. They can join and contribute to the shared canvas.
-
-This is different from solo hand-draw (single artist) and community share (finished works). Co-create is for active collaboration on a work in progress.
-''',
+  void _openCocreate(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => PixelCocreateScreen(
+          onBack: () => Navigator.pop(context),
+        ),
+      ),
     );
   }
-  
+
   void _showThemedInfo(BuildContext context) {
     _showFeatureDialog(
       context,

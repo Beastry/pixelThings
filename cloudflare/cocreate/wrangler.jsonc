@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "pixelthings-cocreate",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-06",
+  // This Worker is only the co-create room. Keep it separate from any
+  // community Worker (Issue #15) so the two features deploy independently.
+  // account_id is intentionally omitted. `npx wrangler login` selects the
+  // Cloudflare account. Do not commit account ids or API tokens.
+  "workers_dev": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "COCREATE_ROOM",
+        "class_name": "CoCreateRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["CoCreateRoom"]
+    }
+  ]
+}

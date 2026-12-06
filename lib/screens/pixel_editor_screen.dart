@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pixel_things/core/cocreate/cocreate_protocol.dart';
+import 'package:pixel_things/core/cocreate/cocreate_session.dart';
 import 'package:pixel_things/core/pixel/pixel_art_library.dart';
 import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/core/models/pixel_matrix.dart';
@@ -12,14 +15,18 @@ class PixelEditorScreen extends ConsumerStatefulWidget {
   final int canvasHeight;
   final List<Color>? initialPixels;
   final String sourceLabel;
-  
+  final CocreateSession? cocreate;
+  final void Function(List<CocreateCell> cells)? onCocreateStroke;
+
   const PixelEditorScreen({
     super.key,
     required this.onBack,
-    this.canvasWidth = 32,
-    this.canvasHeight = 16,
+    this.canvasWidth = CocreateBoard.width,
+    this.canvasHeight = CocreateBoard.height,
     this.initialPixels,
     this.sourceLabel = 'hand-draw',
+    this.cocreate,
+    this.onCocreateStroke,
   });
 
   @override
@@ -45,6 +52,50 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
         for (var x = 0; x < widget.canvasWidth; x++) {
           _canvas.setPixel(x, y, initial[y * widget.canvasWidth + x]);
         }
+      }
+    }
+    widget.cocreate?.addListener(_onCocreate);
+    final session = widget.cocreate;
+    if (session != null && session.takeSnapshot()) {
+      _replaceCanvas(session.board);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.cocreate?.removeListener(_onCocreate);
+    super.dispose();
+  }
+
+  void _onCocreate() {
+    final session = widget.cocreate;
+    if (session == null || !mounted) return;
+    final replaced = session.takeSnapshot();
+    final paints = session.drainPaints();
+    setState(() {
+      if (replaced) {
+        _replaceCanvas(session.board);
+        return;
+      }
+      for (final cell in paints) {
+        if (cell.colorIndex < 0 ||
+            cell.colorIndex >= PixelPalette.fullPalette.length) {
+          continue;
+        }
+        _canvas.setPixel(
+          cell.x,
+          cell.y,
+          PixelPalette.fullPalette[cell.colorIndex],
+        );
+      }
+    });
+  }
+
+  void _replaceCanvas(CocreateBoard board) {
+    for (var y = 0; y < widget.canvasHeight; y++) {
+      for (var x = 0; x < widget.canvasWidth; x++) {
+        final index = board.colorIndexAt(x, y);
+        _canvas.setPixel(x, y, PixelPalette.fullPalette[index]);
       }
     }
   }
@@ -76,27 +127,48 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
   }
   
   void _clearCanvas() {
-    _saveState();
+    if (widget.cocreate == null) {
+      _saveState();
+    }
     setState(() {
       _canvas.clear(PixelPalette.background);
     });
+    if (widget.cocreate == null) return;
+    final cells = <CocreateCell>[];
+    for (var y = 0; y < widget.canvasHeight; y++) {
+      for (var x = 0; x < widget.canvasWidth; x++) {
+        cells.add(CocreateCell(x, y, 0));
+      }
+    }
+    widget.onCocreateStroke?.call(cells);
   }
-  
+
   void _drawPixel(int x, int y) {
-    if (x < 0 || x >= widget.canvasWidth || y < 0 || y >= widget.canvasHeight) return;
-    
+    if (x < 0 || x >= widget.canvasWidth || y < 0 || y >= widget.canvasHeight) {
+      return;
+    }
+
+    final colorIndex = _isEraser
+        ? 0
+        : PixelPalette.fullPalette.indexOf(_selectedColor);
+    if (colorIndex < 0) return;
     final color = _isEraser ? PixelPalette.background : _selectedColor;
-    
-    for (int dx = 0; dx < _brushSize; dx++) {
-      for (int dy = 0; dy < _brushSize; dy++) {
+    final painted = <CocreateCell>[];
+
+    for (var dx = 0; dx < _brushSize; dx++) {
+      for (var dy = 0; dy < _brushSize; dy++) {
         final px = x + dx;
         final py = y + dy;
         if (px < widget.canvasWidth && py < widget.canvasHeight) {
           _canvas.setPixel(px, py, color);
+          painted.add(CocreateCell(px, py, colorIndex));
         }
       }
     }
     setState(() {});
+    if (painted.isNotEmpty) {
+      widget.onCocreateStroke?.call(painted);
+    }
   }
 
   @override
@@ -107,6 +179,7 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
         child: Column(
           children: [
             _buildHeader(),
+            if (widget.cocreate != null) _buildCocreateBar(),
             const SizedBox(height: 8),
             Expanded(
               child: Padding(
@@ -140,12 +213,16 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
                 width: 20,
                 height: 20,
                 color: PixelPalette.amberBright,
-                child: const Icon(Icons.brush, color: PixelPalette.background, size: 12),
+                child: Icon(
+                  widget.cocreate == null ? Icons.brush : Icons.groups,
+                  color: PixelPalette.background,
+                  size: 12,
+                ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'PIXEL EDITOR',
-                style: TextStyle(
+              Text(
+                widget.cocreate == null ? 'PIXEL EDITOR' : 'CO-CREATE',
+                style: const TextStyle(
                   color: PixelPalette.amberBright,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
@@ -156,18 +233,20 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
           ),
           Row(
             children: [
-              _ToolButton(
-                icon: Icons.undo,
-                onTap: _undo,
-                isEnabled: _undoStack.isNotEmpty,
-              ),
-              const SizedBox(width: 4),
-              _ToolButton(
-                icon: Icons.redo,
-                onTap: _redo,
-                isEnabled: _redoStack.isNotEmpty,
-              ),
-              const SizedBox(width: 12),
+              if (widget.cocreate == null) ...[
+                _ToolButton(
+                  icon: Icons.undo,
+                  onTap: _undo,
+                  isEnabled: _undoStack.isNotEmpty,
+                ),
+                const SizedBox(width: 4),
+                _ToolButton(
+                  icon: Icons.redo,
+                  onTap: _redo,
+                  isEnabled: _redoStack.isNotEmpty,
+                ),
+                const SizedBox(width: 12),
+              ],
               PixelButton(
                 label: 'BACK',
                 onTap: widget.onBack,
@@ -175,6 +254,63 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCocreateBar() {
+    final session = widget.cocreate;
+    if (session == null) return const SizedBox.shrink();
+    final detail = session.lastError;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'ROOM ${session.roomId}',
+                style: const TextStyle(
+                  color: PixelPalette.amberBright,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1,
+                ),
+              ),
+              Text(
+                '${session.statusLabel}  PEERS ${session.peers}',
+                style: const TextStyle(
+                  color: PixelPalette.grayBright,
+                  fontSize: 11,
+                ),
+              ),
+              PixelButton(
+                label: 'COPY',
+                isSmall: true,
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: session.roomId));
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Same cell: last write wins. Other cells stay.',
+            style: TextStyle(color: PixelPalette.grayMedium, fontSize: 10),
+          ),
+          if (detail != null)
+            Text(
+              detail,
+              style: const TextStyle(
+                color: PixelPalette.accentRed,
+                fontSize: 10,
+              ),
+            ),
         ],
       ),
     );
@@ -193,7 +329,7 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
           
           return GestureDetector(
             onPanStart: (details) {
-              _saveState();
+              if (widget.cocreate == null) _saveState();
               final pos = _getPixelPosition(details.localPosition, pixelSize);
               _drawPixel(pos.$1, pos.$2);
             },
@@ -202,7 +338,7 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
               _drawPixel(pos.$1, pos.$2);
             },
             onTapDown: (details) {
-              _saveState();
+              if (widget.cocreate == null) _saveState();
               final pos = _getPixelPosition(details.localPosition, pixelSize);
               _drawPixel(pos.$1, pos.$2);
             },
@@ -374,9 +510,11 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Saved into this session\'s pixel art list. It follows the same palette and grid as the clock.',
-                style: TextStyle(
+              Text(
+                widget.cocreate == null
+                    ? 'Saved into this session\'s pixel art list. It follows the same palette and grid as the clock.'
+                    : 'Saved into this session\'s pixel art list from room ${widget.cocreate!.roomId}. Same 32x16 grid and 16-color palette as hand draw.',
+                style: const TextStyle(
                   color: PixelPalette.grayBright,
                   fontSize: 12,
                 ),
@@ -402,9 +540,12 @@ class _PixelEditorScreenState extends ConsumerState<PixelEditorScreen> {
                             pixels.add(_canvas.getPixel(x, y));
                           }
                         }
+                        final roomId = widget.cocreate?.roomId;
                         ref.read(pixelArtLibraryProvider).add(
                           SavedPixelArt(
-                            title: 'HAND DRAW',
+                            title: roomId == null
+                                ? 'HAND DRAW'
+                                : cocreateArtTitle(roomId),
                             source: widget.sourceLabel,
                             width: widget.canvasWidth,
                             height: widget.canvasHeight,
