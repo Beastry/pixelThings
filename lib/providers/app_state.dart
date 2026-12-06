@@ -7,6 +7,7 @@ import 'package:pixel_things/core/models/clock_layout.dart';
 import 'package:pixel_things/core/models/app_settings.dart';
 import 'package:pixel_things/core/models/display_module.dart';
 import 'package:pixel_things/core/fonts/pixel_font.dart';
+import 'package:pixel_things/core/fonts/clock_face_placement.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
 import 'package:pixel_things/core/utils/date_utils.dart';
 import 'package:pixel_things/core/sprites/cat_animation_state.dart';
@@ -349,111 +350,136 @@ class AppState extends ChangeNotifier {
   }
 
   void _renderDateTimeClock() {
-    // 根据动画进度插值计算位置
     final progress = _clockLayout.animationProgress;
-    
-    // 判断是否显示日期（交替模式）
     final showDate = _dateDisplayMode == DateDisplayMode.alternate && _showingDate;
-    
-    // 大字体渲染参数 - 根据是否显示日期决定文本
-    final displayText = showDate 
-        ? _currentDate 
+    final displayText = showDate
+        ? _currentDate
         : (_colonVisible ? _currentTime : _currentTime.replaceAll(':', ' '));
     final largeMatrix = PixelFont.renderLargeText(displayText, PixelColors.timeColor);
-    final largeWidth = largeMatrix.width;
-    final largeHeight = PixelFont.largeCharHeight;
-
-    // 小字体渲染参数
     final smallMatrix = PixelFont.renderSmallText(_currentTime, PixelColors.timeColor);
-    final smallWidth = smallMatrix.width;
-    final smallHeight = PixelFont.charHeight;
-
-    // 秒数参数 (仅在显示时间时有意义)
     final secondsMatrix = PixelFont.renderSmallText(_currentSeconds, PixelColors.secondsColor);
-    final secondsWidth = secondsMatrix.width;
 
-    // 居中模式位置 - 如果显示日期则不需要秒数宽度
-    final effectiveSecondsWidth = showDate ? 0 : (2 + secondsWidth);
-    final centeredTotalWidth = largeWidth + effectiveSecondsWidth;
-    final centeredStartX = (_matrixWidth - centeredTotalWidth) ~/ 2;
-    final centeredTimeY = (_matrixHeight - largeHeight - 3) ~/ 2;
+    final centered = ClockFacePlacement.centered(
+      matrixWidth: _matrixWidth,
+      matrixHeight: _matrixHeight,
+      largeWidth: largeMatrix.width,
+      secondsWidth: secondsMatrix.width,
+      smallWidth: smallMatrix.width,
+      wantSeconds: _clockLayout.showSeconds && !showDate,
+      wantWeek: _clockLayout.showWeekIndicator,
+    );
+    final corner = ClockFacePlacement.corner(
+      matrixWidth: _matrixWidth,
+      matrixHeight: _matrixHeight,
+      smallWidth: smallMatrix.width,
+    );
 
-    // 左上角模式位置
-    const miniStartX = 2;
-    const miniStartY = 1;
+    final currentX =
+        (centered.originX * (1 - progress) + corner.originX * progress).round();
+    final currentY =
+        (centered.originY * (1 - progress) + corner.originY * progress).round();
 
-    // 插值计算当前位置
-    final currentX = (centeredStartX * (1 - progress) + miniStartX * progress).round();
-    final currentY = (centeredTimeY * (1 - progress) + miniStartY * progress).round();
-
-    // 渲染时间 - 根据进度在大小字体间切换
     if (progress < 0.5) {
-      // 使用大字体
-      final opacity = 1.0 - progress * 2; // 0.5时完全透明
-      for (var y = 0; y < largeHeight; y++) {
-        for (var x = 0; x < largeWidth; x++) {
-          final color = largeMatrix.getPixel(x, y);
-          if (color.value != 0xFF000000 && color.opacity > 0) {
-            final fadedColor = Color.fromRGBO(
-              color.red, color.green, color.blue, 
-              color.opacity * opacity,
-            );
-            _matrix.setPixel(currentX + x, currentY + y, fadedColor);
-          }
-        }
+      final opacity = 1.0 - progress * 2;
+      final face = centered.useLargeFace ? largeMatrix : smallMatrix;
+      _stampScaled(face, currentX, currentY, centered.scale, opacity);
+      if (centered.drawSeconds) {
+        _stampScaled(
+          secondsMatrix,
+          currentX + centered.secondsDx,
+          currentY + centered.secondsDy,
+          centered.secondsScale,
+          opacity,
+        );
       }
-      
-      // 渲染秒数 (仅在大字体模式且不显示日期时)
-      if (_clockLayout.showSeconds && !showDate) {
-        final secondsX = currentX + largeWidth + 2;
-        final secondsY = currentY + largeHeight - smallHeight;
-        for (var y = 0; y < smallHeight; y++) {
-          for (var x = 0; x < secondsWidth; x++) {
-            final color = secondsMatrix.getPixel(x, y);
-            if (color.value != 0xFF000000 && color.opacity > 0) {
-              final fadedColor = Color.fromRGBO(
-                color.red, color.green, color.blue,
-                color.opacity * opacity,
-              );
-              _matrix.setPixel(secondsX + x, secondsY + y, fadedColor);
-            }
-          }
-        }
-      }
-
-      if (_clockLayout.showWeekIndicator) {
-        _renderWeekIndicator(currentY + largeHeight + 2, opacity);
+      if (centered.drawWeek) {
+        _renderWeekIndicator(
+          currentY + centered.weekDy,
+          centered.weekScale,
+          opacity,
+        );
       }
     } else {
-      // 使用小字体
-      final opacity = (progress - 0.5) * 2; // 从0.5开始淡入
-      for (var y = 0; y < smallHeight; y++) {
-        for (var x = 0; x < smallWidth; x++) {
-          final color = smallMatrix.getPixel(x, y);
-          if (color.value != 0xFF000000 && color.opacity > 0) {
-            final fadedColor = Color.fromRGBO(
-              color.red, color.green, color.blue,
-              color.opacity * opacity,
-            );
-            _matrix.setPixel(currentX + x, currentY + y, fadedColor);
+      final opacity = (progress - 0.5) * 2;
+      _stampScaled(smallMatrix, currentX, currentY, corner.scale, opacity);
+    }
+  }
+
+  void _renderWeekIndicator(int y, int scale, [double opacity = 1.0]) {
+    const dotSpacing = 3;
+    final step = dotSpacing * scale;
+    final totalWidth = (7 * dotSpacing - 1) * scale;
+    final startX = (_matrixWidth - totalWidth) ~/ 2;
+
+    for (var i = 0; i < 7; i++) {
+      final baseColor = (i + 1 == _dayOfWeek)
+          ? PixelColors.weekActive
+          : PixelColors.weekInactive;
+      final color = Color.fromRGBO(
+        (baseColor.r * 255).round(),
+        (baseColor.g * 255).round(),
+        (baseColor.b * 255).round(),
+        baseColor.a * opacity,
+      );
+      _fillBlock(startX + i * step, y, scale, scale, color);
+    }
+  }
+
+  void _stampScaled(
+    PixelMatrix source,
+    int originX,
+    int originY,
+    int scale,
+    double opacity, {
+    bool outline = false,
+  }) {
+    if (scale < 1 || opacity <= 0) return;
+    final cells = <(int, int, Color)>[];
+    for (var y = 0; y < source.height; y++) {
+      for (var x = 0; x < source.width; x++) {
+        final color = source.getPixel(x, y);
+        if (color.toARGB32() == 0xFF000000 || color.a == 0) continue;
+        final faded = opacity >= 1
+            ? color
+            : Color.fromRGBO(
+                (color.r * 255).round(),
+                (color.g * 255).round(),
+                (color.b * 255).round(),
+                color.a * opacity,
+              );
+        for (var dy = 0; dy < scale; dy++) {
+          for (var dx = 0; dx < scale; dx++) {
+            cells.add((
+              originX + x * scale + dx,
+              originY + y * scale + dy,
+              faded,
+            ));
           }
         }
       }
     }
+
+    if (outline) {
+      const black = Color(0xFF000000);
+      for (final cell in cells) {
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            if (dx == 0 && dy == 0) continue;
+            _matrix.setPixel(cell.$1 + dx, cell.$2 + dy, black);
+          }
+        }
+      }
+    }
+    for (final cell in cells) {
+      _matrix.setPixel(cell.$1, cell.$2, cell.$3);
+    }
   }
 
-  void _renderWeekIndicator(int y, [double opacity = 1.0]) {
-    const dotSpacing = 3;
-    const totalWidth = 7 * dotSpacing - 1;
-    final startX = (_matrixWidth - totalWidth) ~/ 2;
-
-    for (var i = 0; i < 7; i++) {
-      final baseColor = (i + 1 == _dayOfWeek) ? PixelColors.weekActive : PixelColors.weekInactive;
-      final color = Color.fromRGBO(
-        baseColor.red, baseColor.green, baseColor.blue,
-        baseColor.opacity * opacity,
-      );
-      _matrix.setPixel(startX + i * dotSpacing, y, color);
+  void _fillBlock(int x, int y, int width, int height, Color color) {
+    for (var dy = 0; dy < height; dy++) {
+      for (var dx = 0; dx < width; dx++) {
+        _matrix.setPixel(x + dx, y + dy, color);
+      }
     }
   }
 
@@ -479,17 +505,18 @@ class AppState extends ChangeNotifier {
             ? PixelColors.placeholderColor
             : PixelColors.infoColor;
     final textMatrix = PixelFont.renderSmallText(text, color);
-    final startX = ((_matrixWidth - textMatrix.width) ~/ 2).clamp(0, _matrixWidth);
-    final startY = ((_matrixHeight - PixelFont.charHeight) ~/ 2).clamp(0, _matrixHeight);
-
-    for (var y = 0; y < PixelFont.charHeight; y++) {
-      for (var x = 0; x < textMatrix.width; x++) {
-        final pixel = textMatrix.getPixel(x, y);
-        if (pixel.value != 0xFF000000 && pixel.opacity > 0) {
-          _matrix.setPixel(startX + x, startY + y, pixel);
-        }
-      }
-    }
+    final fitted = ClockFacePlacement.largestScale(
+      _matrixWidth,
+      _matrixHeight,
+      textMatrix.width,
+      PixelFont.charHeight,
+    );
+    final scale = fitted == 0 ? 1 : fitted;
+    final blockWidth = textMatrix.width * scale;
+    final blockHeight = PixelFont.charHeight * scale;
+    final startX = ((_matrixWidth - blockWidth) ~/ 2).clamp(0, _matrixWidth);
+    final startY = ((_matrixHeight - blockHeight) ~/ 2).clamp(0, _matrixHeight);
+    _stampScaled(textMatrix, startX, startY, scale, 1);
   }
 
   void _renderEffectWithClock(int deltaTime) {
@@ -511,57 +538,38 @@ class AppState extends ChangeNotifier {
       return;
     }
 
-    final timeText = _currentTime;
-    final timeMatrix = PixelFont.renderSmallText(timeText, PixelColors.timeColor);
-
-    const startX = 2;
-    const startY = 1;
-
-    // Draw outline (black background for text)
-    for (var y = 0; y < PixelFont.charHeight; y++) {
-      for (var x = 0; x < timeMatrix.width; x++) {
-        final color = timeMatrix.getPixel(x, y);
-        if (color.value != 0xFF000000 && color.opacity > 0) {
-          // Draw black outline
-          for (var dy = -1; dy <= 1; dy++) {
-            for (var dx = -1; dx <= 1; dx++) {
-              if (dx == 0 && dy == 0) continue;
-              final px = startX + x + dx;
-              final py = startY + y + dy;
-              if (px >= 0 && px < _matrixWidth && py >= 0 && py < _matrixHeight) {
-                _matrix.setPixel(px, py, const Color(0xFF000000));
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // Draw text
-    for (var y = 0; y < PixelFont.charHeight; y++) {
-      for (var x = 0; x < timeMatrix.width; x++) {
-        final color = timeMatrix.getPixel(x, y);
-        if (color.value != 0xFF000000 && color.opacity > 0) {
-          _matrix.setPixel(startX + x, startY + y, color);
-        }
-      }
-    }
+    final timeMatrix = PixelFont.renderSmallText(_currentTime, PixelColors.timeColor);
+    final placement = ClockFacePlacement.corner(
+      matrixWidth: _matrixWidth,
+      matrixHeight: _matrixHeight,
+      smallWidth: timeMatrix.width,
+    );
+    _stampScaled(
+      timeMatrix,
+      placement.originX,
+      placement.originY,
+      placement.scale,
+      1,
+      outline: true,
+    );
   }
 
   void _renderOverlayText(String raw) {
     final text = PixelFont.sanitizeSmall(raw);
     final textMatrix = PixelFont.renderSmallText(text, PixelColors.infoColor);
-    const startX = 2;
-    const startY = 1;
-
-    for (var y = 0; y < PixelFont.charHeight; y++) {
-      for (var x = 0; x < textMatrix.width; x++) {
-        final color = textMatrix.getPixel(x, y);
-        if (color.value != 0xFF000000 && color.opacity > 0) {
-          _matrix.setPixel(startX + x, startY + y, color);
-        }
-      }
-    }
+    final placement = ClockFacePlacement.corner(
+      matrixWidth: _matrixWidth,
+      matrixHeight: _matrixHeight,
+      smallWidth: textMatrix.width,
+    );
+    _stampScaled(
+      textMatrix,
+      placement.originX,
+      placement.originY,
+      placement.scale,
+      1,
+      outline: true,
+    );
   }
 
   void setDisplayMode(DisplayMode mode) {

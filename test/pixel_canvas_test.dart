@@ -7,10 +7,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pixel_things/app.dart';
+import 'package:pixel_things/core/fonts/pixel_font.dart';
 import 'package:pixel_things/core/models/app_settings.dart';
 import 'package:pixel_things/core/models/pixel_matrix.dart';
 import 'package:pixel_things/core/utils/color_utils.dart';
 import 'package:pixel_things/platform/storage_service.dart';
+import 'package:pixel_things/providers/app_state.dart';
+import 'package:pixel_things/screens/settings_screen.dart';
 import 'package:pixel_things/widgets/pixel_canvas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,75 +22,54 @@ const _amber = 0xFFFFAA00;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('pixel gap defaults to a tight grid', () {
-    expect(const AppSettings().pixelGap, 0);
-    expect(AppSettings.fromJson(const {}).pixelGap, 0);
-    expect(
-      PixelCanvas(matrix: PixelMatrix(width: 1, height: 1)).pixelGap,
-      0,
-    );
+  test('cell size and gap default to 6 and 1 device pixels', () {
+    const settings = AppSettings();
+    expect(settings.cellSize, 6);
+    expect(settings.cellGap, 1);
+    expect(AppSettings.fromJson(const {}).cellSize, 6);
+    expect(AppSettings.fromJson(const {}).cellGap, 1);
+    final canvas = PixelCanvas(matrix: PixelMatrix(width: 1, height: 1));
+    expect(canvas.cellSize, 6);
+    expect(canvas.cellGap, 1);
   });
 
-  test('a saved thin gap is kept and the old default gap is not', () {
-    expect(AppSettings.fromJson(const {'pixelGap': 0.5}).pixelGap, 0.5);
-    expect(AppSettings.fromJson(const {'pixelGap': 2}).pixelGap, 0);
-    expect(AppSettings.fromJson(const {'pixelGap': 2.0}).pixelGap, 0);
-
+  test('saved cell size and gap round-trip inside their ranges', () {
     final loaded = AppSettings.fromJson(const {
-      'pixelGap': 2.0,
+      'cellSize': 8,
+      'cellGap': 0,
       'showSeconds': false,
     });
-    expect(loaded.pixelGap, 0);
+    expect(loaded.cellSize, 8);
+    expect(loaded.cellGap, 0);
     expect(loaded.showSeconds, isFalse);
-    expect(AppSettings.fromJson(loaded.toJson()).pixelGap, 0);
+    final again = AppSettings.fromJson(loaded.toJson());
+    expect(again.cellSize, 8);
+    expect(again.cellGap, 0);
+
+    expect(AppSettings.fromJson(const {'cellSize': 99}).cellSize, 16);
+    expect(AppSettings.fromJson(const {'cellSize': 1}).cellSize, 4);
+    expect(AppSettings.fromJson(const {'cellGap': 40}).cellGap, 8);
+    expect(AppSettings.fromJson(const {'cellGap': -2}).cellGap, 0);
   });
 
-  testWidgets('default canvas fills each cell with a square and no gap',
-      (tester) async {
-    final matrix = PixelMatrix(width: 2, height: 1);
-    matrix.setPixel(0, 0, const Color(_amber));
-    matrix.setPixel(1, 0, const Color(_amber));
+  test('the old circle inset of 2.0 is not the device-pixel gutter', () {
+    final loaded = AppSettings.fromJson(const {'pixelGap': 2.0});
+    expect(loaded.pixelGap, 0);
+    expect(loaded.cellGap, 1);
+    expect(loaded.cellSize, 6);
+    expect(AppSettings.fromJson(loaded.toJson()).cellGap, 1);
 
-    await _pumpCanvas(tester, matrix: matrix, width: 20, height: 10);
-
-    expect(find.byType(CustomPaint), isNot(paints..circle()));
-    expect(
-      find.byType(CustomPaint),
-      paints
-        ..rect(rect: const Rect.fromLTWH(0, 0, 10, 10))
-        ..rect(rect: const Rect.fromLTWH(10, 0, 10, 10)),
-    );
-
-    final pixels = await _readPixels(tester, 20);
-    for (var y = 0; y < 10; y++) {
-      for (var x = 0; x < 20; x++) {
-        _expectArgb(pixels, 20, x, y, _amber);
-      }
-    }
+    final kept = AppSettings.fromJson(const {
+      'pixelGap': 2.0,
+      'cellSize': 10,
+      'cellGap': 3,
+    });
+    expect(kept.cellSize, 10);
+    expect(kept.cellGap, 3);
+    expect(kept.pixelGap, 0);
   });
 
-  testWidgets('square corners stay lit and an off cell uses the off color',
-      (tester) async {
-    final matrix = PixelMatrix(width: 2, height: 1);
-    matrix.setPixel(0, 0, const Color(_amber));
-
-    await _pumpCanvas(tester, matrix: matrix, width: 20, height: 10);
-
-    final pixels = await _readPixels(tester, 20);
-    for (final point in const [
-      (0, 0),
-      (9, 0),
-      (0, 9),
-      (9, 9),
-      (5, 5),
-    ]) {
-      _expectArgb(pixels, 20, point.$1, point.$2, _amber);
-    }
-    _expectArgb(pixels, 20, 10, 0, PixelColors.pixelOff.toARGB32());
-    _expectArgb(pixels, 20, 19, 9, PixelColors.pixelOff.toARGB32());
-  });
-
-  testWidgets('a positive gap insets the square instead of drawing a dot',
+  testWidgets('squares stay hard-edged with a 1 device-pixel gutter',
       (tester) async {
     final matrix = PixelMatrix(width: 2, height: 1);
     matrix.setPixel(0, 0, const Color(_amber));
@@ -96,74 +78,171 @@ void main() {
     await _pumpCanvas(
       tester,
       matrix: matrix,
-      width: 20,
-      height: 10,
-      pixelGap: 2,
+      width: 13,
+      height: 6,
+      cellSize: 6,
+      cellGap: 1,
     );
 
     expect(find.byType(CustomPaint), isNot(paints..circle()));
     expect(
       find.byType(CustomPaint),
       paints
-        ..rect(rect: const Rect.fromLTWH(2, 2, 6, 6))
-        ..rect(rect: const Rect.fromLTWH(12, 2, 6, 6)),
+        ..rect(rect: const Rect.fromLTWH(0, 0, 6, 6))
+        ..rect(rect: const Rect.fromLTWH(7, 0, 6, 6)),
     );
 
-    final pixels = await _readPixels(tester, 20);
-    _expectArgb(pixels, 20, 0, 0, 0x00000000);
-    _expectArgb(pixels, 20, 2, 2, _amber);
-    _expectArgb(pixels, 20, 7, 7, _amber);
-    _expectArgb(pixels, 20, 8, 5, 0x00000000);
-    _expectArgb(pixels, 20, 11, 5, 0x00000000);
-    _expectArgb(pixels, 20, 12, 2, _amber);
+    final pixels = await _readPixels(tester, 13);
+    for (var y = 0; y < 6; y++) {
+      for (var x = 0; x < 6; x++) {
+        _expectArgb(pixels, 13, x, y, _amber);
+        _expectArgb(pixels, 13, x + 7, y, _amber);
+      }
+      _expectArgb(pixels, 13, 6, y, 0x00000000);
+    }
   });
 
-  testWidgets('fractional edges stay fully on or fully off', (tester) async {
-    final matrix = PixelMatrix(width: 1, height: 1);
+  testWidgets('a gap of 0 packs neighboring squares flush', (tester) async {
+    final matrix = PixelMatrix(width: 2, height: 1);
     matrix.setPixel(0, 0, const Color(_amber));
+    matrix.setPixel(1, 0, const Color(_amber));
 
-    await _pumpCanvas(tester, matrix: matrix, width: 11, height: 10);
+    await _pumpCanvas(
+      tester,
+      matrix: matrix,
+      width: 12,
+      height: 6,
+      cellSize: 6,
+      cellGap: 0,
+    );
 
-    final pixels = await _readPixels(tester, 11);
-    var lit = 0;
-    var clear = 0;
-    for (var y = 0; y < 10; y++) {
-      for (var x = 0; x < 11; x++) {
-        final argb = _argbAt(pixels, 11, x, y);
-        if (argb == _amber) {
-          lit++;
-        } else if (argb == 0x00000000) {
-          clear++;
-        } else {
-          fail(
-            'Blended pixel at ($x, $y): '
-            '0x${argb.toRadixString(16).padLeft(8, '0')}',
-          );
-        }
+    final pixels = await _readPixels(tester, 12);
+    for (var y = 0; y < 6; y++) {
+      for (var x = 0; x < 12; x++) {
+        _expectArgb(pixels, 12, x, y, _amber);
       }
     }
-    expect(lit, greaterThan(0));
-    expect(clear, greaterThan(0));
   });
 
-  testWidgets('main clock uses the settings gap, including a legacy 2.0',
+  testWidgets('an off cell is the off color and corners stay lit',
+      (tester) async {
+    final matrix = PixelMatrix(width: 2, height: 1);
+    matrix.setPixel(0, 0, const Color(_amber));
+
+    await _pumpCanvas(
+      tester,
+      matrix: matrix,
+      width: 13,
+      height: 6,
+      cellSize: 6,
+      cellGap: 1,
+    );
+
+    final pixels = await _readPixels(tester, 13);
+    for (final point in const [(0, 0), (5, 0), (0, 5), (5, 5)]) {
+      _expectArgb(pixels, 13, point.$1, point.$2, _amber);
+    }
+    _expectArgb(pixels, 13, 7, 0, PixelColors.pixelOff.toARGB32());
+    _expectArgb(pixels, 13, 12, 5, PixelColors.pixelOff.toARGB32());
+    _expectArgb(pixels, 13, 6, 0, 0x00000000);
+  });
+
+  testWidgets('cell edges land on device pixels at a 2x ratio', (tester) async {
+    final matrix = PixelMatrix(width: 2, height: 1);
+    matrix.setPixel(0, 0, const Color(_amber));
+    matrix.setPixel(1, 0, const Color(_amber));
+
+    await _pumpCanvas(
+      tester,
+      matrix: matrix,
+      width: 13,
+      height: 6,
+      cellSize: 6,
+      cellGap: 1,
+      devicePixelRatio: 2,
+    );
+
+    final pixels = await _readPixels(tester, 26, pixelRatio: 2);
+    for (final point in const [(6, 3), (11, 8), (13, 3), (18, 8)]) {
+      _expectArgb(pixels, 26, point.$1, point.$2, _amber);
+    }
+    _expectArgb(pixels, 26, 5, 3, 0x00000000);
+    _expectArgb(pixels, 26, 12, 3, 0x00000000);
+    _expectArgb(pixels, 26, 12, 8, 0x00000000);
+    _expectArgb(pixels, 26, 19, 3, 0x00000000);
+  });
+
+  testWidgets('main clock uses cell size and gap, not the old 2.0 inset',
       (tester) async {
     await _pumpMainClock(tester, const {'pixelGap': 2.0});
-    expect(tester.widget<PixelCanvas>(find.byType(PixelCanvas)).pixelGap, 0);
+    final legacy = tester.widget<PixelCanvas>(find.byType(PixelCanvas));
+    expect(legacy.cellSize, 6);
+    expect(legacy.cellGap, 1);
+    expect(legacy.matrix.height, greaterThanOrEqualTo(PixelFont.largeCharHeight));
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    await _pumpMainClock(tester, const {'cellSize': 8, 'cellGap': 0});
+    final custom = tester.widget<PixelCanvas>(find.byType(PixelCanvas));
+    expect(custom.cellSize, 8);
+    expect(custom.cellGap, 0);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('main clock keeps a saved thin gap', (tester) async {
-    await _pumpMainClock(tester, const {'pixelGap': 0.5});
-    expect(tester.widget<PixelCanvas>(find.byType(PixelCanvas)).pixelGap, 0.5);
-    await tester.pumpWidget(const SizedBox.shrink());
+  testWidgets('settings lists cell size and cell gap', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 2400);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    StorageService.debugClearCache();
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(body: SettingsScreen(onBack: _noop)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('CELL SIZE'), findsOneWidget);
+    expect(find.text('CELL GAP'), findsOneWidget);
+    expect(find.text('6 px'), findsOneWidget);
+    expect(find.text('1 px'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a fine grid scales the large face and a short grid does not clip it',
+      (tester) async {
+    final state = AppState();
+    addTearDown(state.dispose);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    state.updateMatrixSize(114, 46);
+    final tall = _amberBounds(state.matrix);
+    expect(tall.minY, greaterThanOrEqualTo(0));
+    expect(tall.maxY, lessThan(state.matrix.height));
+    expect(tall.maxY - tall.minY + 1, greaterThanOrEqualTo(24));
+    expect(_hasSolidBlock(state.matrix, 2), isTrue);
+
+    state.updateMatrixSize(32, 10);
+    final short = _amberBounds(state.matrix);
+    expect(short.maxY, lessThan(10));
+    expect(
+      short.maxY - short.minY + 1,
+      lessThanOrEqualTo(PixelFont.charHeight),
+    );
   });
 }
+
+void _noop() {}
 
 Future<void> _pumpMainClock(
   WidgetTester tester,
   Map<String, Object> settings,
 ) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(800, 400);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPhysicalSize);
   StorageService.debugClearCache();
   SharedPreferences.setMockInitialValues({
     'app_settings': jsonEncode(settings),
@@ -181,7 +260,9 @@ Future<void> _pumpCanvas(
   required PixelMatrix matrix,
   required double width,
   required double height,
-  double? pixelGap,
+  required int cellSize,
+  required int cellGap,
+  double devicePixelRatio = 1,
 }) {
   return tester.pumpWidget(
     Align(
@@ -191,21 +272,28 @@ Future<void> _pumpCanvas(
         child: SizedBox(
           width: width,
           height: height,
-          child: pixelGap == null
-              ? PixelCanvas(matrix: matrix)
-              : PixelCanvas(matrix: matrix, pixelGap: pixelGap),
+          child: PixelCanvas(
+            matrix: matrix,
+            cellSize: cellSize,
+            cellGap: cellGap,
+            devicePixelRatio: devicePixelRatio,
+          ),
         ),
       ),
     ),
   );
 }
 
-Future<Uint8List> _readPixels(WidgetTester tester, int width) async {
+Future<Uint8List> _readPixels(
+  WidgetTester tester,
+  int width, {
+  double pixelRatio = 1,
+}) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(const Key('pixel-canvas-boundary')),
   );
   final image = await tester.runAsync(
-    () => boundary.toImage(pixelRatio: 1),
+    () => boundary.toImage(pixelRatio: pixelRatio),
   );
   final data = await tester.runAsync(
     () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
@@ -229,4 +317,37 @@ void _expectArgb(Uint8List bytes, int width, int x, int y, int argb) {
     argb.toRadixString(16),
     reason: 'pixel ($x, $y)',
   );
+}
+
+({int minY, int maxY}) _amberBounds(PixelMatrix matrix) {
+  var minY = matrix.height;
+  var maxY = -1;
+  for (var y = 0; y < matrix.height; y++) {
+    for (var x = 0; x < matrix.width; x++) {
+      if (matrix.getPixel(x, y).toARGB32() == _amber) {
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  expect(maxY, greaterThanOrEqualTo(0), reason: 'clock drew no amber pixels');
+  return (minY: minY, maxY: maxY);
+}
+
+bool _hasSolidBlock(PixelMatrix matrix, int size) {
+  for (var y = 0; y <= matrix.height - size; y++) {
+    for (var x = 0; x <= matrix.width - size; x++) {
+      var solid = true;
+      for (var dy = 0; dy < size && solid; dy++) {
+        for (var dx = 0; dx < size; dx++) {
+          if (matrix.getPixel(x + dx, y + dy).toARGB32() != _amber) {
+            solid = false;
+            break;
+          }
+        }
+      }
+      if (solid) return true;
+    }
+  }
+  return false;
 }
