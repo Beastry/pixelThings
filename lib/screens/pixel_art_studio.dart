@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pixel_things/core/pixel/builtin_themes.dart';
 import 'package:pixel_things/core/pixel/image_pixelizer.dart';
 import 'package:pixel_things/core/pixel/pixel_art_library.dart';
 import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/widgets/pixel_ui_components.dart';
+import 'package:pixel_things/screens/builtin_themes_screen.dart';
 import 'package:pixel_things/screens/community_screen.dart';
 import 'package:pixel_things/screens/pixel_cocreate_screen.dart';
 import 'package:pixel_things/screens/pixel_editor_screen.dart';
 import 'package:pixel_things/screens/pixel_import_screen.dart';
 
-/// Main entry point for all pixel art creation features.
-/// Provides access to all six pixelization sources.
+/// Main entry point for pixel art creation.
+/// Hand draw, upload, the local AI stub, share, co-create, and built-in themes.
 class PixelArtStudio extends ConsumerWidget {
   final VoidCallback onBack;
   
@@ -145,9 +147,9 @@ class PixelArtStudio extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(child: _SourceCard(
               icon: Icons.celebration,
-              title: 'THEMED',
-              description: 'Holiday & collaboration themes',
-              onTap: () => _showThemedInfo(context),
+              title: builtinThemesEntryTitle,
+              description: builtinThemesEntryDescription,
+              onTap: () => _openBuiltinThemes(context),
               color: PixelPalette.accentRed,
             )),
           ],
@@ -362,103 +364,11 @@ class PixelArtStudio extends ConsumerWidget {
     );
   }
 
-  void _showThemedInfo(BuildContext context) {
-    _showFeatureDialog(
-      context,
-      title: 'THEMED CONTENT',
-      icon: Icons.celebration,
-      color: PixelPalette.accentRed,
-      content: '''
-Themed pixel art collections:
-
-TYPES OF THEMES:
-• Holiday: Seasonal decorations for major holidays
-• Commemorative: Special occasion designs
-• Collaboration: Partner-themed content series
-
-ALL THEMED CONTENT:
-• Uses the same 16-color palette
-• Follows pixel grid constraints
-• Available as limited-time or series themes
-
-HOW TO ACCESS:
-Themed content appears in this section when available. Check back during holidays and special events for new pixel art themes.
-
-Themes rotate seasonally. Past themes may return or become permanently available.
-''',
-    );
-  }
-  
-  void _showFeatureDialog(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required Color color,
-    required String content,
-  }) {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: PixelPalette.grayDark,
-        shape: const RoundedRectangleBorder(),
-        child: Container(
-          padding: const EdgeInsets.all(0),
-          constraints: const BoxConstraints(maxWidth: 400),
-          decoration: BoxDecoration(
-            border: Border.all(color: color, width: 2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                color: PixelPalette.dim(color, 0.2),
-                child: Row(
-                  children: [
-                    Icon(icon, color: color, size: 24),
-                    const SizedBox(width: 12),
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    content.trim(),
-                    style: const TextStyle(
-                      color: PixelPalette.grayBright,
-                      fontSize: 12,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    PixelButton(
-                      label: 'CLOSE',
-                      onTap: () => Navigator.pop(context),
-                      color: color,
-                      isSmall: true,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+  void _openBuiltinThemes(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => BuiltinThemesScreen(
+          onBack: () => Navigator.pop(context),
         ),
       ),
     );
