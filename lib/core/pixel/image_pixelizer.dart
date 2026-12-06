@@ -118,15 +118,17 @@ class ImagePixelizer {
     );
   }
 
-  /// Deterministic local stand-in for an LLM image.
-  /// Hashes the prompt into palette pixels. No API key and no network.
+  /// Explicit demo placeholder. Hashes the prompt into palette pixels.
+  ///
+  /// This is not a model result. Callers must label it as a demo and must
+  /// not use it when a real request is missing or fails.
   static PixelizeResult fromPrompt(
     String prompt, {
     int width = 32,
     int height = 16,
   }) {
     final notes = <String>[
-      'Local stub. No model API key is configured, so this pattern is generated on-device from the prompt and snapped to the palette.',
+      'Demo placeholder. Built on-device from the prompt and snapped to the palette. This is not a model result.',
     ];
     if (prompt.trim().isEmpty) {
       notes.add('Empty prompt. Showing a quiet amber grid.');
@@ -134,7 +136,7 @@ class ImagePixelizer {
 
     final pixels = <Color>[];
     final seed = prompt.codeUnits.fold<int>(0, (sum, unit) => sum + unit);
-    final palette = PixelPalette.fullPalette;
+    const palette = PixelPalette.fullPalette;
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
         final n = (seed + x * 13 + y * 29 + (x * y)) & 0x7fffffff;
