@@ -74,6 +74,16 @@ lib/
 
 The pixel studio can still copy and adopt a `PX1` share code. It can also browse a catalog of other people's pixel art and adopt a piece into My Pixel Art. The catalog Worker is a separate Cloudflare project in `cloudflare/community/` (D1, not shared with other Workers). Sample works are bundled in the app so browsing works before that Worker is deployed. No production URL is configured. See `cloudflare/community/README.md` for tests and `wrangler deploy`.
 
+## Co-create
+
+Pixel Art Studio keeps Hand Draw and Community as their own entries. Co-create is a separate live room: two or more people draw on one 32×16 grid with the same 16-color palette. The invite is a room code. Each cell keeps the last write the room accepts. This phase has no accounts or roles.
+
+The Worker and Durable Object are in `cloudflare/cocreate/`, with their own Wrangler config. Deploy steps are in that folder's README. The app does not include a live Worker URL. Pass one at run time, or type it on the Co-create screen. A path on that base is kept, so room requests are added after it:
+
+```bash
+flutter run --dart-define=COCREATE_BASE_URL=http://127.0.0.1:8787
+```
+
 ## License
 
 MIT

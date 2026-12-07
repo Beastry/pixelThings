@@ -97,6 +97,12 @@ node_modules/
 .dev.vars
 *.tsbuildinfo
 
+# Co-create Worker. Do not commit dependencies, local state, or secrets.
+cloudflare/cocreate/node_modules/
+cloudflare/cocreate/.wrangler/
+cloudflare/cocreate/worker-configuration.d.ts
+cloudflare/cocreate/.dev.vars
+
 # Exceptions
 !**/ios/**/default.mode1v3
 !**/ios/**/default.mode2v3
