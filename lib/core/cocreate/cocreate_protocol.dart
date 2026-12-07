@@ -114,7 +114,7 @@ bool isRoomId(String roomId) {
   return true;
 }
 
-/// Origin only. A path on the pasted URL is ignored.
+/// Worker base URL. A path is kept and a trailing slash is removed.
 /// Local hosts without a scheme use http. Other hosts use https.
 Uri? parseCocreateBase(String raw) {
   var text = raw.trim();
@@ -130,18 +130,30 @@ Uri? parseCocreateBase(String raw) {
     scheme: uri.scheme,
     host: uri.host,
     port: uri.hasPort ? uri.port : null,
+    path: _cocreateBasePath(uri.path),
   );
 }
 
-Uri cocreateCreateUri(Uri base) => base.replace(path: '/rooms');
+String _cocreateBasePath(String path) {
+  if (path.isEmpty || path == '/') return '';
+  if (path.endsWith('/')) return path.substring(0, path.length - 1);
+  return path;
+}
+
+String _cocreateRoomPath(Uri base, String suffix) {
+  return '${_cocreateBasePath(base.path)}$suffix';
+}
+
+Uri cocreateCreateUri(Uri base) =>
+    base.replace(path: _cocreateRoomPath(base, '/rooms'));
 
 Uri cocreateRoomUri(Uri base, String roomId) =>
-    base.replace(path: '/rooms/$roomId');
+    base.replace(path: _cocreateRoomPath(base, '/rooms/$roomId'));
 
 Uri cocreateWebSocketUri(Uri base, String roomId) {
   return base.replace(
     scheme: base.scheme == 'https' ? 'wss' : 'ws',
-    path: '/rooms/$roomId/ws',
+    path: _cocreateRoomPath(base, '/rooms/$roomId/ws'),
   );
 }
 

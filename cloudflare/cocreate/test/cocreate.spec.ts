@@ -216,3 +216,35 @@ describe("co-create durable object", () => {
     expect(body.service).toBe("pixelthings-cocreate");
   });
 });
+
+describe("beastry.app path prefix", () => {
+  it("creates, reads, and opens a socket under /pixelthings/cocreate", async () => {
+    const created = await call(
+      new Request("http://beastry.app/pixelthings/cocreate/rooms", { method: "POST" }),
+    );
+    expect(created.status).toBe(201);
+    const body = (await created.json()) as Frame;
+    expect(body.roomId).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
+
+    const health = await call(new Request("http://www.beastry.app/pixelthings/cocreate/health/"));
+    expect(health.status).toBe(200);
+
+    const opened = await call(
+      new Request(`http://beastry.app/pixelthings/cocreate/rooms/${body.roomId}`),
+    );
+    expect(opened.status).toBe(200);
+
+    const socketResponse = await call(
+      new Request(`http://beastry.app/pixelthings/cocreate/rooms/${body.roomId}/ws`, {
+        headers: { Upgrade: "websocket" },
+      }),
+    );
+    const socket = socketResponse.webSocket;
+    expect(socket).toBeTruthy();
+    socket?.accept();
+    socket?.close(1000, "done");
+
+    const root = await call(new Request("http://cocreate.test/health"));
+    expect(root.status).toBe(200);
+  });
+});

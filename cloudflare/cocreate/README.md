@@ -6,6 +6,7 @@ No account id, API token, or live URL is stored here. This repository does not r
 
 ## Room model
 
+- The same routes also work under `/pixelthings/cocreate`, because the public route does not strip that prefix. `POST /pixelthings/cocreate/rooms` is the same call as `POST /rooms`. Root paths stay valid for `workers.dev` and `wrangler dev`.
 - `POST /rooms` creates a room and returns a 6-character room code.
 - The code is the Durable Object name (`getByName`). The same code always reaches the same room.
 - The grid is 32×16, the same default as hand draw. Each cell stores a palette index `0`–`15`, in the same order as `PixelPalette.fullPalette` in `lib/core/theme/pixel_palette.dart`. Index `0` is the background and the eraser.

@@ -143,8 +143,16 @@ void main() {
 
     expect(parseCocreateBase(''), isNull);
     expect(
-      parseCocreateBase('http://127.0.0.1:8787/ignored'),
+      parseCocreateBase('http://127.0.0.1:8787'),
       Uri.parse('http://127.0.0.1:8787'),
+    );
+    expect(
+      parseCocreateBase('http://127.0.0.1:8787/ignored'),
+      Uri.parse('http://127.0.0.1:8787/ignored'),
+    );
+    expect(
+      cocreateCreateUri(Uri.parse('http://127.0.0.1:8787')),
+      Uri.parse('http://127.0.0.1:8787/rooms'),
     );
     expect(
       cocreateWebSocketUri(Uri.parse('http://127.0.0.1:8787'), 'AB23CD'),
@@ -153,6 +161,23 @@ void main() {
     expect(
       cocreateWebSocketUri(Uri.parse('https://example.test'), 'AB23CD'),
       Uri.parse('wss://example.test/rooms/AB23CD/ws'),
+    );
+
+    final prefixed = parseCocreateBase(
+      'https://beastry.app/pixelthings/cocreate/',
+    );
+    expect(prefixed, Uri.parse('https://beastry.app/pixelthings/cocreate'));
+    expect(
+      cocreateCreateUri(prefixed!),
+      Uri.parse('https://beastry.app/pixelthings/cocreate/rooms'),
+    );
+    expect(
+      cocreateRoomUri(prefixed, 'AB23CD'),
+      Uri.parse('https://beastry.app/pixelthings/cocreate/rooms/AB23CD'),
+    );
+    expect(
+      cocreateWebSocketUri(prefixed, 'AB23CD'),
+      Uri.parse('wss://beastry.app/pixelthings/cocreate/rooms/AB23CD/ws'),
     );
   });
 }

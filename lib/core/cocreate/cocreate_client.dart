@@ -7,8 +7,8 @@ import 'package:pixel_things/core/cocreate/cocreate_protocol.dart';
 import 'package:pixel_things/core/cocreate/cocreate_session.dart';
 
 /// HTTP and WebSocket client for the co-create Worker.
-/// [baseUrl] is an origin such as `http://127.0.0.1:8787`. No production
-/// hostname is built in.
+/// [baseUrl] is the Worker base, such as `http://127.0.0.1:8787`.
+/// A path on that base is kept and room routes are appended to it.
 class CocreateConnection {
   CocreateConnection._(this.baseUrl, this.session);
 

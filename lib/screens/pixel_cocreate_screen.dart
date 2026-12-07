@@ -130,7 +130,7 @@ class _PixelCocreateScreenState extends State<PixelCocreateScreen> {
       padding: EdgeInsets.all(16),
       child: Text(
         'Two or more people draw at the same time on one 32x16 grid with the same 16 colors as hand draw. This room is separate from solo hand draw and from community share codes.\n\n'
-        'Enter the Worker origin from wrangler dev, or the workers.dev origin printed by wrangler deploy. No live URL is built into the app.\n\n'
+        'Enter the Worker base URL from wrangler dev, or the workers.dev URL printed by wrangler deploy. A path on that URL is kept. No live URL is built into the app.\n\n'
         'Share the room code. Anyone with the code can draw. The same cell keeps the last write the room accepts. Other cells stay. There are no accounts or roles. If the connection drops, join the same code again.',
         style: TextStyle(
           color: PixelPalette.grayBright,
@@ -180,7 +180,8 @@ class _PixelCocreateScreenState extends State<PixelCocreateScreen> {
     final base = parseCocreateBase(_baseController.text);
     if (base == null) {
       setState(() {
-        _error = 'Enter the co-create Worker origin, for example http://127.0.0.1:8787 from wrangler dev. This app does not ship a live URL.';
+        _error =
+            'Enter the co-create Worker origin, for example http://127.0.0.1:8787 from wrangler dev. This app does not ship a live URL.';
       });
       return null;
     }
@@ -199,7 +200,8 @@ class _PixelCocreateScreenState extends State<PixelCocreateScreen> {
     final roomId = normalizeRoomId(_roomController.text);
     if (!isRoomId(roomId)) {
       setState(() {
-        _error = 'Room code must be 6 characters from A-Z and 2-9, without I, O, 0, or 1.';
+        _error =
+            'Room code must be 6 characters from A-Z and 2-9, without I, O, 0, or 1.';
       });
       return;
     }

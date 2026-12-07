@@ -6,6 +6,18 @@ export { CoCreateRoom } from "./room";
 
 const ROOM_PATH = /^\/rooms\/([^/]+)(\/ws)?$/;
 
+/** Public path on beastry.app. Root paths still work on workers.dev. */
+const PUBLIC_PREFIX = "/pixelthings/cocreate";
+
+export function servicePath(pathname: string): string {
+  const raw = pathname.replace(/\/+$/, "") || "/";
+  if (raw === PUBLIC_PREFIX) return "/";
+  if (raw.startsWith(`${PUBLIC_PREFIX}/`)) {
+    return raw.slice(PUBLIC_PREFIX.length) || "/";
+  }
+  return raw;
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     if (request.method === "OPTIONS") {
@@ -13,7 +25,8 @@ export default {
     }
 
     const url = new URL(request.url);
-    if (url.pathname === "/" || url.pathname === "/health") {
+    const path = servicePath(url.pathname);
+    if (path === "/" || path === "/health") {
       return json({
         ok: true,
         service: "pixelthings-cocreate",
@@ -23,14 +36,14 @@ export default {
       });
     }
 
-    if (url.pathname === "/rooms") {
+    if (path === "/rooms") {
       if (request.method !== "POST") {
         return json({ error: "use POST to create a room" }, 405);
       }
       return createRoom(env);
     }
 
-    const match = url.pathname.match(ROOM_PATH);
+    const match = path.match(ROOM_PATH);
     if (!match) {
       return json({ error: "not found" }, 404);
     }
