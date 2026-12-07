@@ -14,8 +14,24 @@ enum DateFormat {
 }
 
 class AppSettings {
+  static const int cellSizeMin = 4;
+  static const int cellSizeMax = 16;
+  static const int cellSizeDefault = 6;
+  static const int cellGapMin = 0;
+  static const int cellGapMax = 8;
+  static const int cellGapDefault = 1;
+
   // 显示设置
   final int matrixRows;
+
+  /// Device pixels along one side of a cell. Default 6.
+  final int cellSize;
+
+  /// Device pixels of gutter between cells. Default 1. Zero packs cells flush.
+  final int cellGap;
+
+  /// Retired logical inset from the round-dot canvas. The stored 2.0 was the
+  /// circle inset, not a chosen gutter, so it is not applied to [cellGap].
   final double pixelGap;
   final bool showSeconds;
   final bool colonBlink;
@@ -52,7 +68,9 @@ class AppSettings {
 
   const AppSettings({
     this.matrixRows = 16,
-    this.pixelGap = 2.0,
+    this.cellSize = cellSizeDefault,
+    this.cellGap = cellGapDefault,
+    this.pixelGap = 0,
     this.showSeconds = true,
     this.colonBlink = true,
     this.themeId = 'matrix_green',
@@ -77,6 +95,8 @@ class AppSettings {
 
   AppSettings copyWith({
     int? matrixRows,
+    int? cellSize,
+    int? cellGap,
     double? pixelGap,
     bool? showSeconds,
     bool? colonBlink,
@@ -101,6 +121,8 @@ class AppSettings {
   }) {
     return AppSettings(
       matrixRows: matrixRows ?? this.matrixRows,
+      cellSize: cellSize ?? this.cellSize,
+      cellGap: cellGap ?? this.cellGap,
       pixelGap: pixelGap ?? this.pixelGap,
       showSeconds: showSeconds ?? this.showSeconds,
       colonBlink: colonBlink ?? this.colonBlink,
@@ -128,6 +150,8 @@ class AppSettings {
   Map<String, dynamic> toJson() {
     return {
       'matrixRows': matrixRows,
+      'cellSize': cellSize,
+      'cellGap': cellGap,
       'pixelGap': pixelGap,
       'showSeconds': showSeconds,
       'colonBlink': colonBlink,
@@ -155,7 +179,19 @@ class AppSettings {
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     return AppSettings(
       matrixRows: json['matrixRows'] ?? 16,
-      pixelGap: (json['pixelGap'] ?? 2.0).toDouble(),
+      cellSize: _intInRange(
+        json['cellSize'],
+        cellSizeDefault,
+        cellSizeMin,
+        cellSizeMax,
+      ),
+      cellGap: _intInRange(
+        json['cellGap'],
+        cellGapDefault,
+        cellGapMin,
+        cellGapMax,
+      ),
+      pixelGap: _pixelGapFromJson(json['pixelGap']),
       showSeconds: json['showSeconds'] ?? true,
       colonBlink: json['colonBlink'] ?? true,
       themeId: json['themeId'] ?? 'matrix_green',
@@ -184,4 +220,18 @@ class AppSettings {
   factory AppSettings.fromJsonString(String jsonString) {
     return AppSettings.fromJson(jsonDecode(jsonString));
   }
+}
+
+int _intInRange(Object? value, int fallback, int min, int max) {
+  if (value is! num) return fallback;
+  return value.round().clamp(min, max);
+}
+
+/// Older builds persisted the circle inset of 2.0. That value is not a
+/// device-pixel gutter, so it loads as 0 and is not copied onto [cellGap].
+double _pixelGapFromJson(Object? value) {
+  if (value is! num) return 0;
+  final gap = value.toDouble();
+  if (gap == 2.0) return 0;
+  return gap;
 }

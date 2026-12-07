@@ -27,6 +27,20 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     await _save();
   }
 
+  Future<void> setCellSize(int size) async {
+    state = state.copyWith(
+      cellSize: size.clamp(AppSettings.cellSizeMin, AppSettings.cellSizeMax),
+    );
+    await _save();
+  }
+
+  Future<void> setCellGap(int gap) async {
+    state = state.copyWith(
+      cellGap: gap.clamp(AppSettings.cellGapMin, AppSettings.cellGapMax),
+    );
+    await _save();
+  }
+
   Future<void> setPixelGap(double gap) async {
     state = state.copyWith(pixelGap: gap);
     await _save();

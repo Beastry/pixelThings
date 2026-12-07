@@ -7,6 +7,7 @@ import 'package:pixel_things/providers/app_state.dart';
 import 'package:pixel_things/providers/module_provider.dart';
 import 'package:pixel_things/providers/settings_provider.dart';
 import 'package:pixel_things/core/models/display_module.dart';
+import 'package:pixel_things/core/pixel/device_pixel_grid.dart';
 import 'package:pixel_things/widgets/pixel_canvas.dart';
 import 'package:pixel_things/widgets/pixel_cat_view.dart';
 import 'package:pixel_things/screens/settings_screen.dart';
@@ -126,20 +127,14 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
 
     return Scaffold(
       backgroundColor: PixelColors.background,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          _updateMatrixSize(constraints, appState);
-
-          return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: _showSettings
-                ? SettingsScreen(
-                    key: const ValueKey('settings'),
-                    onBack: () => setState(() => _showSettings = false),
-                  )
-                : _buildMainContent(appState),
-          );
-        },
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        child: _showSettings
+            ? SettingsScreen(
+                key: const ValueKey('settings'),
+                onBack: () => setState(() => _showSettings = false),
+              )
+            : _buildMainContent(appState),
       ),
     );
   }
@@ -163,23 +158,20 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     });
   }
 
-  void _updateMatrixSize(BoxConstraints constraints, AppState appState) {
+  void _scheduleMatrixSize(AppState appState, int columns, int rows) {
+    if (columns <= 0 || rows <= 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final screenWidth = constraints.maxWidth;
-      final screenHeight = constraints.maxHeight;
-
-      const targetRowHeight = 50.0;
-      final rows = (screenHeight / targetRowHeight).clamp(8, 24).toInt();
-      final pixelSize = screenHeight / rows;
-      final cols = (screenWidth / pixelSize).clamp(32, 128).toInt();
-
-      if (appState.matrix.width != cols || appState.matrix.height != rows) {
-        appState.updateMatrixSize(cols, rows);
+      if (!mounted) return;
+      if (appState.matrix.width != columns || appState.matrix.height != rows) {
+        appState.updateMatrixSize(columns, rows);
       }
     });
   }
 
   Widget _buildMainContent(AppState appState) {
+    final settings = ref.watch(settingsProvider);
+    final cellSize = settings.cellSize;
+    final cellGap = settings.cellGap;
     return KeyboardListener(
       focusNode: FocusNode()..requestFocus(),
       onKeyEvent: _handleKeyEvent,
@@ -190,37 +182,52 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
         child: Column(
           children: [
             Expanded(
-              child: Stack(
-                children: [
-                  PixelCanvas(
-                    matrix: appState.matrix,
-                    pixelGap: 2.0,
-                  ),
-                  if (appState.activePluginName != null)
-                    Positioned(
-                      right: 16,
-                      bottom: 16,
-                      child: Text(
-                        appState.activePluginName!,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.5),
-                          fontSize: 12,
-                        ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final dpr = MediaQuery.devicePixelRatioOf(context);
+                  final grid = DevicePixelGrid.layout(
+                    logicalWidth: constraints.maxWidth,
+                    logicalHeight: constraints.maxHeight,
+                    devicePixelRatio: dpr,
+                    cellSize: cellSize,
+                    cellGap: cellGap,
+                  );
+                  _scheduleMatrixSize(appState, grid.columns, grid.rows);
+                  return Stack(
+                    children: [
+                      PixelCanvas(
+                        matrix: appState.matrix,
+                        cellSize: cellSize,
+                        cellGap: cellGap,
+                        devicePixelRatio: dpr,
                       ),
-                    ),
-                  if (PlatformUtils.isDesktop)
-                    Positioned(
-                      left: 16,
-                      bottom: 16,
-                      child: Text(
-                        'Space: Toggle Effect | Esc: Clock Only | S: Settings',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.3),
-                          fontSize: 10,
+                      if (appState.activePluginName != null)
+                        Positioned(
+                          right: 16,
+                          bottom: 16,
+                          child: Text(
+                            appState.activePluginName!,
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.5),
+                              fontSize: 12,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
+                      if (PlatformUtils.isDesktop)
+                        Positioned(
+                          left: 16,
+                          bottom: 16,
+                          child: Text(
+                            'Space: Toggle Effect | Esc: Clock Only | S: Settings',
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.3),
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
             // Under the canvas, not over the time digits.

@@ -68,7 +68,8 @@ class SnowPlugin implements Plugin {
   @override
   void onDeactivate() {
     _snowflakes.clear();
-    _groundSnow.clear();
+    // List.filled is fixed-length, so replace it instead of calling clear.
+    _groundSnow = [];
   }
 
   @override

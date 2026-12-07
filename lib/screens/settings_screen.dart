@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/providers/app_state.dart';
 import 'package:pixel_things/providers/settings_provider.dart';
+import 'package:pixel_things/core/models/app_settings.dart';
 import 'package:pixel_things/core/models/app_theme.dart';
 import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/core/sprites/pixel_cat.dart';
@@ -66,6 +67,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     const PixelSectionHeader(title: 'Theme'),
                     const SizedBox(height: 8),
                     _buildThemeSelector(),
+                    const SizedBox(height: 20),
+                    const PixelSectionHeader(title: 'Pixels'),
+                    const SizedBox(height: 8),
+                    _buildPixelGridSettings(),
                     const SizedBox(height: 20),
                     const PixelSectionHeader(title: 'Display Modules'),
                     const SizedBox(height: 8),
@@ -400,6 +405,58 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               settingsNotifier.setShowCatIdle(value);
               appState.setCatSettings(showIdle: value);
             },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPixelGridSettings() {
+    final settings = ref.watch(settingsProvider);
+    final settingsNotifier = ref.read(settingsProvider.notifier);
+    final cellSizes = [
+      for (var size = AppSettings.cellSizeMin;
+          size <= AppSettings.cellSizeMax;
+          size++)
+        size,
+    ];
+    final cellGaps = [
+      for (var gap = AppSettings.cellGapMin;
+          gap <= AppSettings.cellGapMax;
+          gap++)
+        gap,
+    ];
+
+    return PixelContainer(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'DEVICE PIXELS',
+              style: TextStyle(
+                color: PixelPalette.grayMedium,
+                fontSize: 11,
+                letterSpacing: 0.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _PixelSettingsDropdown(
+            title: 'CELL SIZE',
+            value: settings.cellSize,
+            items: cellSizes,
+            suffix: 'px',
+            onChanged: settingsNotifier.setCellSize,
+          ),
+          const SizedBox(height: 12),
+          _PixelSettingsDropdown(
+            title: 'CELL GAP',
+            value: settings.cellGap,
+            items: cellGaps,
+            suffix: 'px',
+            onChanged: settingsNotifier.setCellGap,
           ),
         ],
       ),
