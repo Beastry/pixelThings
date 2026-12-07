@@ -31,6 +31,8 @@ This phase is read-only. There is no account system, no submission API, and no m
 
 `GET /v1/works/:id` returns one work. `GET /health` returns `{ "ok": true, "service": "pixelthings-community" }`.
 
+Cloudflare routes do not strip a path prefix. The same routes also answer under `/pixelthings/community`, and trailing slashes on that prefix are ignored. Root paths (`/health`, `/v1/works`, `/v1/works/:id`) stay in place for a workers.dev hostname. The app appends `/v1/works` to `COMMUNITY_CATALOG_URL`, so that value can be an origin or an origin plus `/pixelthings/community`. The app does not embed a production URL.
+
 The PX1 share-code copy and paste flow in the app is unchanged and does not call this Worker.
 
 ## Sample works

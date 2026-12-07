@@ -22,6 +22,18 @@ function empty(status: number): Response {
   return new Response(null, { status, headers: jsonHeaders });
 }
 
+/** Public path on beastry.app. Root paths still work on workers.dev. */
+const PUBLIC_PREFIX = "/pixelthings/community";
+
+export function servicePath(pathname: string): string {
+  const raw = pathname.replace(/\/+$/, "") || "/";
+  if (raw === PUBLIC_PREFIX) return "/";
+  if (raw.startsWith(`${PUBLIC_PREFIX}/`)) {
+    return raw.slice(PUBLIC_PREFIX.length) || "/";
+  }
+  return raw;
+}
+
 /**
  * Read-only community catalog. There is no account system, no submission
  * route, and no moderation backend in this phase.
@@ -29,7 +41,7 @@ function empty(status: number): Response {
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
-    const path = url.pathname.replace(/\/$/, "") || "/";
+    const path = servicePath(url.pathname);
 
     console.log(JSON.stringify({ event: "request", method: request.method, path }));
 

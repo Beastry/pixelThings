@@ -114,4 +114,22 @@ describe("community catalog worker", () => {
     const options = await call("/v1/works", "OPTIONS");
     expect(options.status).toBe(204);
   });
+
+  it("serves the same catalog under the beastry.app path prefix", async () => {
+    const health = await call("/pixelthings/community/health");
+    expect(health.status).toBe(200);
+    expect(await health.json()).toEqual({ ok: true, service: "pixelthings-community" });
+
+    const listed = await call("/pixelthings/community/v1/works/");
+    expect(listed.status).toBe(200);
+    const body = (await listed.json()) as { works: ListedWork[] };
+    expect(body.works.map((work) => work.id)).toContain("amber-sun");
+
+    const detail = await call("/pixelthings/community/v1/works/amber-sun");
+    expect(detail.status).toBe(200);
+
+    const prefixRoot = await call("/pixelthings/community/");
+    expect(prefixRoot.status).toBe(200);
+    expect(await prefixRoot.json()).toEqual({ ok: true, service: "pixelthings-community" });
+  });
 });
