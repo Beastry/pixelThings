@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/core/pixel/image_pixelizer.dart';
 import 'package:pixel_things/core/pixel/pixel_art_library.dart';
 import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/widgets/pixel_ui_components.dart';
+import 'package:pixel_things/screens/community_screen.dart';
 import 'package:pixel_things/screens/pixel_editor_screen.dart';
 import 'package:pixel_things/screens/pixel_import_screen.dart';
 
@@ -125,8 +125,8 @@ class PixelArtStudio extends ConsumerWidget {
             Expanded(child: _SourceCard(
               icon: Icons.people,
               title: 'COMMUNITY',
-              description: 'Share and discover pixel art',
-              onTap: () => _showCommunityInfo(context, ref),
+              description: 'Browse the catalog or trade a PX1 code',
+              onTap: () => _openCommunity(context),
               color: PixelPalette.accentBlue,
             )),
           ],
@@ -341,88 +341,11 @@ class PixelArtStudio extends ConsumerWidget {
     );
   }
   
-  void _showCommunityInfo(BuildContext context, WidgetRef ref) {
-    var code = '';
-    final library = ref.read(pixelArtLibraryProvider);
-    final latest = library.items.isEmpty ? null : library.items.first;
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => Dialog(
-          backgroundColor: PixelPalette.grayDark,
-          shape: const RoundedRectangleBorder(),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            constraints: const BoxConstraints(maxWidth: 420),
-            decoration: BoxDecoration(
-              border: Border.all(color: PixelPalette.accentBlue, width: 2),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'COMMUNITY',
-                  style: TextStyle(
-                    color: PixelPalette.accentBlue,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Share and adopt pixel art with a code you can paste anywhere. This screen does not pick a community site or a review process. Adopted art is checked against the same palette and grid.',
-                  style: TextStyle(color: PixelPalette.grayBright, fontSize: 12, height: 1.4),
-                ),
-                const SizedBox(height: 12),
-                PixelButton(
-                  label: latest == null ? 'NOTHING TO SHARE' : 'COPY LATEST CODE',
-                  isEnabled: latest != null,
-                  isSmall: true,
-                  color: PixelPalette.accentBlue,
-                  onTap: () async {
-                    if (latest == null) return;
-                    await Clipboard.setData(ClipboardData(text: latest.toShareCode()));
-                    if (context.mounted) Navigator.pop(context);
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  style: const TextStyle(color: PixelPalette.grayBright, fontSize: 12),
-                  decoration: const InputDecoration(
-                    hintText: 'PASTE SHARE CODE',
-                    hintStyle: TextStyle(color: PixelPalette.grayMedium, fontSize: 12),
-                  ),
-                  onChanged: (value) => code = value,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    PixelButton(
-                      label: 'CLOSE',
-                      onTap: () => Navigator.pop(context),
-                      isSmall: true,
-                      color: PixelPalette.grayMedium,
-                    ),
-                    const SizedBox(width: 8),
-                    PixelButton(
-                      label: 'ADOPT',
-                      isSmall: true,
-                      color: PixelPalette.accentBlue,
-                      onTap: () {
-                        final art = decodePixelArt(code);
-                        if (art == null) return;
-                        ref.read(pixelArtLibraryProvider).adopt(art);
-                        Navigator.pop(context);
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+  void _openCommunity(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => CommunityScreen(
+          onBack: () => Navigator.pop(context),
         ),
       ),
     );
