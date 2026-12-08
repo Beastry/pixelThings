@@ -53,7 +53,8 @@ void main() {
   test('prompt stub stays on the palette and share codes round-trip', () {
     final generated = ImagePixelizer.fromPrompt('amber waves');
     expect(generated.pixels, hasLength(32 * 16));
-    expect(generated.notes.first, contains('Local stub'));
+    expect(generated.notes.first, contains('Demo placeholder'));
+    expect(generated.notes.first, contains('not a model result'));
     for (final pixel in generated.pixels) {
       expect(PixelPalette.fullPalette.contains(pixel), isTrue);
     }

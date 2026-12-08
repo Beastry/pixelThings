@@ -1,8 +1,8 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pixel_things/core/pixel/decode_image_bytes.dart';
 import 'package:pixel_things/core/pixel/image_pixelizer.dart';
 import 'package:pixel_things/core/pixel/pixel_art_library.dart';
 import 'package:pixel_things/core/pixel/read_file_bytes.dart';
@@ -466,22 +466,11 @@ class _PixelImportScreenState extends ConsumerState<PixelImportScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      final codec = await ui.instantiateImageCodec(bytes);
-      final frame = await codec.getNextFrame();
-      final image = frame.image;
-      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-      final width = image.width;
-      final height = image.height;
-      image.dispose();
-      codec.dispose();
-      if (data == null) {
-        throw StateError('Image had no pixels');
-      }
-
+      final raster = await decodeImageBytes(bytes);
       final pixelized = ImagePixelizer.pixelizeRgba(
-        rgba: data.buffer.asUint8List(),
-        sourceWidth: width,
-        sourceHeight: height,
+        rgba: raster.rgba,
+        sourceWidth: raster.width,
+        sourceHeight: raster.height,
         outWidth: _outputWidth,
         outHeight: _outputHeight,
         colorCount: _colorCount,

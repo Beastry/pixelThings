@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pixel_things/core/pixel/builtin_themes.dart';
-import 'package:pixel_things/core/pixel/image_pixelizer.dart';
 import 'package:pixel_things/core/pixel/pixel_art_library.dart';
 import 'package:pixel_things/core/theme/pixel_palette.dart';
 import 'package:pixel_things/widgets/pixel_ui_components.dart';
 import 'package:pixel_things/screens/builtin_themes_screen.dart';
 import 'package:pixel_things/screens/community_screen.dart';
+import 'package:pixel_things/screens/pixel_ai_screen.dart';
 import 'package:pixel_things/screens/pixel_cocreate_screen.dart';
 import 'package:pixel_things/screens/pixel_editor_screen.dart';
 import 'package:pixel_things/screens/pixel_import_screen.dart';
 
 /// Main entry point for pixel art creation.
-/// Hand draw, upload, the local AI stub, share, co-create, and built-in themes.
+/// Hand draw, upload, a configured image model, share, co-create, and built-in themes.
 class PixelArtStudio extends ConsumerWidget {
   final VoidCallback onBack;
   
@@ -37,7 +37,7 @@ class PixelArtStudio extends ConsumerWidget {
                     children: [
                       const PixelSectionHeader(title: 'Create'),
                       const SizedBox(height: 12),
-                      _buildSourceGrid(context, ref),
+                      _buildSourceGrid(context),
                       const SizedBox(height: 24),
                       const PixelSectionHeader(title: 'My Pixel Art'),
                       const SizedBox(height: 12),
@@ -92,7 +92,7 @@ class PixelArtStudio extends ConsumerWidget {
     );
   }
   
-  Widget _buildSourceGrid(BuildContext context, WidgetRef ref) {
+  Widget _buildSourceGrid(BuildContext context) {
     return Column(
       children: [
         Row(
@@ -120,8 +120,8 @@ class PixelArtStudio extends ConsumerWidget {
             Expanded(child: _SourceCard(
               icon: Icons.auto_awesome,
               title: 'AI GENERATE',
-              description: 'Generate patterns with AI, then pixelize',
-              onTap: () => _showAIGenerateInfo(context, ref),
+              description: 'Your image model, then the app palette',
+              onTap: () => _openAiGenerate(context),
               color: PixelPalette.accentGreen,
             )),
             const SizedBox(width: 12),
@@ -261,89 +261,16 @@ class PixelArtStudio extends ConsumerWidget {
     );
   }
   
-  void _showAIGenerateInfo(BuildContext context, WidgetRef ref) {
-    var prompt = '';
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) => Dialog(
-          backgroundColor: PixelPalette.grayDark,
-          shape: const RoundedRectangleBorder(),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            constraints: const BoxConstraints(maxWidth: 420),
-            decoration: BoxDecoration(
-              border: Border.all(color: PixelPalette.accentGreen, width: 2),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'AI GENERATE',
-                  style: TextStyle(
-                    color: PixelPalette.accentGreen,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'No model API key is stored in the app. Describe a pattern, then run the local stub. It builds a grid from the text and snaps every pixel to the 16-color palette. A hosted model can replace this stub later without changing the grid rules.',
-                  style: TextStyle(color: PixelPalette.grayBright, fontSize: 12, height: 1.4),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  style: const TextStyle(color: PixelPalette.grayBright, fontSize: 14),
-                  decoration: const InputDecoration(
-                    hintText: 'PROMPT',
-                    hintStyle: TextStyle(color: PixelPalette.grayMedium, fontSize: 12),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: PixelPalette.grayDim),
-                    ),
-                  ),
-                  onChanged: (value) => prompt = value,
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    PixelButton(
-                      label: 'CLOSE',
-                      onTap: () => Navigator.pop(context),
-                      isSmall: true,
-                      color: PixelPalette.grayMedium,
-                    ),
-                    const SizedBox(width: 8),
-                    PixelButton(
-                      label: 'LOCAL STUB',
-                      onTap: () {
-                        final generated = ImagePixelizer.fromPrompt(prompt);
-                        ref.read(pixelArtLibraryProvider).add(
-                          SavedPixelArt(
-                            title: prompt.trim().isEmpty ? 'LOCAL STUB' : prompt.trim().toUpperCase(),
-                            source: 'local-stub',
-                            width: generated.width,
-                            height: generated.height,
-                            pixels: generated.pixels,
-                          ),
-                        );
-                        Navigator.pop(context);
-                      },
-                      isSmall: true,
-                      color: PixelPalette.accentGreen,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+  void _openAiGenerate(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => PixelAiGenerateScreen(
+          onBack: () => Navigator.pop(context),
         ),
       ),
     );
   }
-  
+
   void _openCommunity(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
