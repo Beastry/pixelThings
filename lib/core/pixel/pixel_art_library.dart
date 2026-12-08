@@ -25,7 +25,12 @@ class SavedPixelArt {
 class PixelArtLibrary extends ChangeNotifier {
   PixelArtLibrary();
 
+  /// App-wide library. Widget tests use [detached] so disposing a
+  /// [ProviderScope] does not dispose this instance.
   static final instance = PixelArtLibrary();
+
+  /// A library that is not [instance].
+  factory PixelArtLibrary.detached() => PixelArtLibrary();
 
   final List<SavedPixelArt> items = [];
 
